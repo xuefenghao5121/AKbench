@@ -12,8 +12,9 @@ def test_version_exposed():
 
 
 def test_unimplemented_subcommands_are_placeholder():
+    # I5 落地 run --mock 后，占位子命令清零（真实 adapter 走 run 的 M1 分支）
     placeholders = [c for c, (_, iteration) in SUBCOMMANDS.items() if iteration is not None]
-    assert placeholders == ["run"]
+    assert placeholders == []
     for command in placeholders:
         assert main([command]) == NOT_IMPLEMENTED_EXIT
 

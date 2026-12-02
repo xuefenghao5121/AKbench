@@ -20,7 +20,7 @@ SUBCOMMANDS: dict[str, tuple[str, str | None]] = {
     "workload": ("workload 加载、校验与展示", None),
     "plan": ("调度方案校验（语法 + 语义）", None),
     "baseline": ("静态基线方案生成（pd / af / pd_linear）", None),
-    "run": ("评测主流程：校验 -> 翻译 -> 执行 -> 采集 -> 报告", "I5"),
+    "run": ("评测主流程：校验 -> 翻译 -> 执行 -> 采集 -> 评分 -> 报告（当前提供 --mock）", None),
 }
 
 
@@ -69,8 +69,20 @@ def build_parser() -> argparse.ArgumentParser:
         "--metadata", type=Path, default=Path("workloads/metadata/hw-910b_kp920.json"))
     bgen.add_argument("--kernels", type=Path, default=Path("kernels/frozen.lock.json"))
 
+    run = sub.add_parser("run", help=SUBCOMMANDS["run"][0])
+    run.add_argument("file", type=Path, help="被测方案 JSON")
+    run.add_argument("--workload", default="moe-offload")
+    run.add_argument("--root", type=Path, default=Path("workloads"))
+    run.add_argument(
+        "--metadata", type=Path, default=Path("workloads/metadata/hw-910b_kp920.json"))
+    run.add_argument("--kernels", type=Path, default=Path("kernels/frozen.lock.json"))
+    run.add_argument("--mock", action="store_true",
+                     help="用 mock 解析式执行器（唯一实现；真机 adapter M1 提供）")
+    run.add_argument("-o", "--out-dir", type=Path, default=Path("reports"),
+                     help="报告输出目录（默认 ./reports）")
+
     for name, (help_text, iteration) in SUBCOMMANDS.items():
-        if name in ("doctor", "workload", "plan", "baseline"):
+        if name in ("doctor", "workload", "plan", "baseline", "run"):
             continue
         sub.add_parser(name, help=f"{help_text}（{iteration} 实现）")
     return parser
@@ -190,6 +202,43 @@ def _cmd_baseline(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_run(args: argparse.Namespace) -> int:
+    from akbench import plan as plan_mod
+    from akbench import workload as workload_mod
+    from akbench.executor import pipeline
+
+    if not args.mock:
+        print("akb run: 真实 adapter 未实现（M1 上靶）；当前仅支持 --mock",
+              file=sys.stderr)
+        return NOT_IMPLEMENTED_EXIT
+    try:
+        workload = workload_mod.load_workload(args.workload, root=args.root)
+        metadata = plan_mod.load_json(args.metadata)
+        kernels = plan_mod.load_json(args.kernels)
+        result = pipeline.run_evaluation(args.file, workload, metadata, kernels,
+                                         out_dir=args.out_dir,
+                                         plan_label=str(args.file))
+    except (workload_mod.WorkloadError, pipeline.PipelineError,
+            json.JSONDecodeError, OSError) as exc:
+        print(f"run error: {exc}", file=sys.stderr)
+        return 1
+
+    print(f"plan        : {args.file}")
+    print(f"workload    : {workload.name}")
+    print(f"verdict     : {'accepted' if result.ok else 'rejected'}")
+    if result.score:
+        score = result.score
+        print(f"median tok/s: {score['plan_median_tok_s']}"
+              f"（best baseline {score['best_baseline']}"
+              f" {score['baseline_medians'][score['best_baseline']]}）")
+        print(f"R / SAP     : {score['revenue_ratio']} / {score['sap']}")
+        print(f"PlanScore   : {score['plan_score']}"
+              f"（δ_c={score['delta_c']}，D={score['delay_penalty']}，synthetic）")
+    for stage, paths in result.reports.items():
+        print(f"report {stage:11s}: {paths[0]}")
+    return 0 if result.ok else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -208,6 +257,8 @@ def main(argv: list[str] | None = None) -> int:
         if getattr(args, "baseline_command", None) != "gen":
             parser.parse_args(["baseline", "--help"])
         return _cmd_baseline(args)
+    if args.command == "run":
+        return _cmd_run(args)
     iteration = SUBCOMMANDS[args.command][1]
     print(f"akb {args.command}: 未实现（占位，{iteration} 落地）", file=sys.stderr)
     return NOT_IMPLEMENTED_EXIT

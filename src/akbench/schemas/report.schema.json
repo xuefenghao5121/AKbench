@@ -1,0 +1,116 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "akbench 分阶段评测报告（I5）",
+  "description": "correctness / performance / final 三阶段的报告 JSON 自校验契约；写盘前必须通过。",
+  "type": "object",
+  "required": ["schema_version", "stage", "synthetic", "plan", "workload", "generated_at", "verdict"],
+  "properties": {
+    "schema_version": {"const": "0.1.0"},
+    "stage": {"enum": ["correctness", "performance", "final"]},
+    "synthetic": {"type": "boolean"},
+    "plan": {"type": ["string", "null"], "description": "方案来源标签（文件路径或基线名）"},
+    "workload": {"type": "string"},
+    "generated_at": {"type": "string"},
+    "verdict": {"type": "string"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"stage": {"const": "correctness"}}},
+      "then": {
+        "required": ["validation", "golden"],
+        "properties": {
+          "validation": {
+            "type": "object",
+            "required": ["ok", "syntax_errors", "semantic_errors"],
+            "properties": {
+              "ok": {"type": "boolean"},
+              "syntax_errors": {"type": "array", "items": {"type": "string"}},
+              "semantic_errors": {"type": "array", "items": {"type": "string"}},
+              "warnings": {"type": "array", "items": {"type": "string"}}
+            }
+          },
+          "golden": {
+            "type": "object",
+            "required": ["declared", "passed", "failed", "tolerance"],
+            "properties": {
+              "declared": {"type": "integer", "minimum": 0},
+              "passed": {"type": "integer", "minimum": 0},
+              "failed": {"type": "integer", "minimum": 0},
+              "tolerance": {"type": "object"},
+              "q4_status": {"type": "string"},
+              "cases": {"type": "array", "items": {"type": "object"}}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {"properties": {"stage": {"const": "performance"}}},
+      "then": {
+        "required": ["fingerprint", "cases"],
+        "properties": {
+          "fingerprint": {
+            "type": "object",
+            "required": ["adapter", "host_arch", "metadata_provenance"],
+            "properties": {
+              "adapter": {"type": "string"},
+              "host_arch": {"type": "string"},
+              "metadata_provenance": {"type": "string"},
+              "mock_params": {"type": "object"}
+            }
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["case_id", "seq_len", "batch", "tok_s", "tpot_ms", "synthetic"],
+              "properties": {
+                "case_id": {"type": "string"},
+                "seq_len": {"type": "integer"},
+                "batch": {"type": "integer"},
+                "tok_s": {"type": "number"},
+                "tpot_ms": {"type": "number"},
+                "ttft_ms": {"type": ["number", "null"]},
+                "stage": {"type": "object"},
+                "interaction": {"type": "object"},
+                "utilization": {"type": "object"},
+                "decision_latency_ms": {"type": ["number", "null"]},
+                "synthetic": {"const": true}
+              }
+            }
+          },
+          "summary": {"type": "object"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"stage": {"const": "final"}}},
+      "then": {
+        "required": ["score"],
+        "properties": {
+          "score": {
+            "type": "object",
+            "required": ["delta_c", "golden_declared", "revenue_ratio", "best_baseline",
+                          "baseline_medians", "plan_median_tok_s", "sap", "delay_penalty",
+                          "delay_measured", "decision_latency_ms", "plan_score", "params"],
+            "properties": {
+              "delta_c": {"type": "integer", "enum": [0, 1]},
+              "golden_declared": {"type": "integer"},
+              "revenue_ratio": {"type": "number"},
+              "best_baseline": {"type": "string"},
+              "baseline_medians": {"type": "object"},
+              "plan_median_tok_s": {"type": "number"},
+              "sap": {"type": "number"},
+              "delay_penalty": {"type": "number"},
+              "delay_measured": {"type": "boolean"},
+              "decision_latency_ms": {"type": ["number", "null"]},
+              "plan_score": {"type": "number"},
+              "params": {"type": "object"}
+            }
+          },
+          "notes": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  ]
+}
