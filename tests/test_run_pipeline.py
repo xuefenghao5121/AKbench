@@ -93,5 +93,51 @@ def test_reports_written_and_schema_valid(ctx, tmp_path: Path) -> None:
     final = json.loads(Path(result.reports["final"][0]).read_text(encoding="utf-8"))
     assert isinstance(final["score"]["plan_score"], float)
     assert final["score"]["golden_declared"] == 0  # moe-offload 未声明 golden（vacuous）
+    perf = json.loads(Path(result.reports["performance"][0]).read_text(encoding="utf-8"))
+    assert perf["summary"]["overlap_hints"]["modeled"] is False  # 不静默忽略
     md = Path(result.reports["final"][1]).read_text(encoding="utf-8")
     assert "PlanScore" in md and "synthetic" in md
+
+
+def test_self_reported_decision_latency_is_comment_only(ctx, tmp_path: Path) -> None:
+    """design §5.1 修订 2：方案自报 decision_latency_ms 仅注释，不进评分。"""
+    from akbench.executor import pipeline
+
+    workload, metadata, kernels = ctx
+    plan = json.loads((EXAMPLES / "cold50.json").read_text(encoding="utf-8"))
+    plan["scheduler_meta"]["decision_latency_ms"] = 999.0  # 自报巨大延迟
+    plan_path = tmp_path / "self-report.json"
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+
+    scored = pipeline.run_evaluation(plan_path, workload, metadata, kernels, write=False)
+    baseline = pipeline.run_evaluation(EXAMPLES / "cold50.json", workload, metadata,
+                                       kernels, write=False)
+    assert scored.score["delay_measured"] is False
+    assert scored.score["delay_penalty"] == 0.0
+    assert scored.score["self_reported_decision_latency_ms"] == 999.0
+    # 自报值不影响分数：与不自报的同方案同分
+    assert scored.score["plan_score"] == baseline.score["plan_score"]
+
+
+def test_external_decision_latency_is_penalized(ctx) -> None:
+    """外部计时入参（T5.8 位）一旦提供即计惩罚。"""
+    from akbench.executor import pipeline
+
+    workload, metadata, kernels = ctx
+    base = pipeline.run_evaluation(EXAMPLES / "cold50.json", workload, metadata,
+                                   kernels, write=False)
+    penalized = pipeline.run_evaluation(EXAMPLES / "cold50.json", workload, metadata,
+                                        kernels, decision_latency_ms=1e9, write=False)
+    assert penalized.score["delay_measured"] is True
+    assert penalized.score["delay_penalty"] == 1.0  # 饱和
+    assert penalized.score["plan_score"] < base.score["plan_score"]
+
+
+def test_empty_baselines_rejected(ctx) -> None:
+    """SAP 分母至少一条基线：空集显式报错，不让 scoring 层炸裸 ValueError。"""
+    from akbench.executor import pipeline
+
+    workload, metadata, kernels = ctx
+    with pytest.raises(pipeline.PipelineError):
+        pipeline.run_evaluation(EXAMPLES / "cold50.json", workload, metadata, kernels,
+                                baseline_names=(), write=False)

@@ -39,7 +39,14 @@ class EvaluationResult:
 
 
 def golden_tolerance(workload: Workload) -> dict[str, Any]:
-    tol = dict(workload.config.get("golden_tolerance") or DEFAULT_GOLDEN_TOLERANCE)
+    """容差读 workload 配置；裸数字视作 {abs: n}，其余视作 mapping（Q4 占位）。"""
+    raw = workload.config.get("golden_tolerance")
+    if isinstance(raw, bool):
+        raise PipelineError("workload.yaml golden_tolerance: 不支持布尔值")
+    if isinstance(raw, (int, float)):
+        tol = {"abs": float(raw)}
+    else:
+        tol = dict(raw or DEFAULT_GOLDEN_TOLERANCE)
     tol.setdefault("provenance", "tentative（Q4 未裁决，abs 1e-2 占位）")
     return tol
 
@@ -115,11 +122,18 @@ def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any]
                    out_dir: Path = Path("reports"),
                    scoring_params: scoring.ScoringParams | None = None,
                    baseline_names: tuple[str, ...] = baselines.NAMES,
+                   decision_latency_ms: float | None = None,
                    plan_label: str | None = None, ts: str | None = None,
                    write: bool = True) -> EvaluationResult:
-    """跑完一条方案的全链路；基线作分母同管线执行。"""
+    """跑完一条方案的全链路；基线作分母同管线执行。
+
+    decision_latency_ms 只认**外部计时**入参（T5.8 预留位，M3 协议接入）；
+    方案 scheduler_meta 里的自报值仅作注释，永不进评分（design §5.1 修订 2）。
+    """
     adapter = adapter or MockAdapter()
     params = scoring_params or scoring.ScoringParams()
+    if not baseline_names:
+        raise PipelineError("baseline_names 为空：SAP 分母至少需要一条基线（design §6.2）")
     ts = ts or report_mod.timestamp()
     label = plan_label or str(plan_path)
 
@@ -171,7 +185,8 @@ def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any]
     plan_toks = _tok_per_case(metrics)
     revenue, best_name = scoring.revenue_ratio(plan_toks, baseline_metrics)
     sap_value = scoring.sap(revenue, params)
-    decision_latency_ms = (plan.get("scheduler_meta") or {}).get("decision_latency_ms")
+    # design §5.1 修订 2：自报延迟仅注释；评分只认外部计时入参（当前恒 None）
+    self_reported_latency = (plan.get("scheduler_meta") or {}).get("decision_latency_ms")
     e2e_ms = _median([m.tpot_ms for m in metrics])
     delay = scoring.delay_penalty(decision_latency_ms, e2e_ms, params)
     delta_c = 1 if (golden["failed"] == 0) else 0
@@ -190,16 +205,22 @@ def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any]
         "delay_penalty": round(delay, 6),
         "delay_measured": decision_latency_ms is not None,
         "decision_latency_ms": decision_latency_ms,
+        "decision_latency_source": ("external（bench 计时）" if decision_latency_ms is not None
+                                    else "unmeasured（M0/M1 手写方案阶段，design §5.1）"),
+        "self_reported_decision_latency_ms": self_reported_latency,
         "plan_score": round(plan_score, 4),
         "params": params.as_dict(),
     }
     notes = [
         "全部数字 synthetic: true（mock 解析模型，非真机实测，M1 前不得引用为性能结论）",
-        "决策延迟未测：mock 阶段 scheduler_meta.decision_latency_ms 记 null"
-        "（外部计时位预留，T5.8）",
+        "决策延迟未测：评分用延迟只认外部计时入参（T5.8 预留位）；方案 scheduler_meta"
+        " 自报值仅注释、不进评分（design §5.1 修订 2）",
         f"SAP 参数为 Q6 初值（cap={params.sap_cap}, w_p={params.w_performance}, "
         f"w_d={params.w_delay}），G0 裁决后只改 ScoringParams",
     ]
+    if self_reported_latency is not None:
+        notes.append(f"方案自报 decision_latency_ms={self_reported_latency}，已按注释忽略，"
+                     "不计入延迟惩罚")
     if golden["declared"] == 0:
         notes.append("δ_c=1 是 vacuous（本 workload 无 golden 声明），正确性未验证")
     if workload.warnings:
@@ -214,10 +235,14 @@ def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any]
         reports["correctness"] = [str(j), str(m)]
 
         cases_payload = [cm.as_dict() for cm in metrics]
+        overlap_hints = (plan.get("order") or {}).get("overlap_hints") or []
         performance = report_mod.build_performance(
             label, workload.name, fingerprint, cases_payload,
             {"median_tok_s": score["plan_median_tok_s"],
-             "median_tpot_ms": round(e2e_ms, 4)})
+             "median_tpot_ms": round(e2e_ms, 4),
+             "overlap_hints": {"received": len(overlap_hints), "modeled": False,
+                               "note": "mock v0 线性执行不建模重叠，显式标注而非静默忽略"
+                                       "（design §5.1 修订 4；M1 真机或 Q2 裁决）"}})
         j, m = report_mod.write_report(out_dir, "performance", ts, performance,
                                        report_mod.render_performance_md(performance))
         reports["performance"] = [str(j), str(m)]

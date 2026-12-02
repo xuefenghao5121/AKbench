@@ -101,3 +101,25 @@ pd_linear **45.00**（= 100×0.9×0.5，R=1 SAP=0.5 锚点自洽）。
   CMD；报告文件名规范已按 cann-bench 对齐
 - 风险：mock 常数与 80 GiB 预算同源 constructed——T1.6 回填后 MockParams 标定 +
   基线数值重跑；`akb run` 不带 `--mock` 返回退出码 2（真实 adapter M1 提供）
+
+## 复核修订（2026-12-02，上库后全链路复审）
+
+发现并修复 4 处（全量 87 passed）：
+
+1. **自报延迟进评分的暗道（真问题）**：初版从 `plan.scheduler_meta.decision_latency_ms`
+   读值做延迟惩罚，违反 design §5.1 修订 2（自报仅注释、评分只认外部计时）。
+   改为 `run_evaluation(decision_latency_ms=...)` 显式入参（M3 外部计时接入位），
+   自报值存 `score.self_reported_decision_latency_ms` 仅作记录，notes 显式
+   "已按注释忽略"。单测：自报 999ms 不改分数；外部入参饱和惩罚生效。
+2. **空基线集守卫**：`baseline_names=()` 原会在 scoring 层炸裸 ValueError，现
+   PipelineError 显式报"SAP 分母至少一条基线"。
+3. **golden_tolerance 裸数字**：`golden_tolerance: 5.0` 原会 `dict(5.0)` TypeError，
+   现按 `{abs: 5.0}` 解析。
+4. **overlap_hints 不静默忽略（design §5.1 修订 4）**：mock 不建模重叠，但
+   performance 摘要现在显式记录 `overlap_hints: {received, modeled: false, note}`，
+   不留"收了字段当没看见"的暗行为。另 R3 补一条规则：stream_id 与 op_id 重名
+   拒绝（顺序映射歧义边角，I3 复核发现）。
+
+复核过但不改（记录在案）：PlanScore 可为负（公式如此，HAP 同构，G0 定夺是否
+下限 0）；batch>1 时专家激活概率按逐 token af 记（不随 batch 放大命中面），
+v0 模型近似；workplan 的 RawMetrics 命名差已在 runtime-matrix.md 注记。

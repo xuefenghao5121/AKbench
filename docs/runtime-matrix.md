@@ -15,6 +15,7 @@ class RuntimeAdapter(Protocol):
 - `execute`：逐 case 执行指令序列，产出 `CaseMetrics`（四层剖面：e2e / stage /
   interaction / utilization）。**凡用于打分的量一律由 bench 外部测量**；
   `decision_latency_ms` 是外部计时位（T5.8），adapter 只透传，不自报。
+  命名注记：workplan T5.1 写的 `RawMetrics` 落地为逐 case 的 `CaseMetrics`（list）。
 
 当前实现：
 

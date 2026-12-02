@@ -226,6 +226,19 @@ def test_golden_tolerance_reads_workload_config(tmp_path: Path) -> None:
     assert pipeline.check_golden(w2, metrics)["passed"] == 1
 
 
+def test_golden_tolerance_accepts_bare_number(tmp_path: Path) -> None:
+    """workload.yaml 写 `golden_tolerance: 5.0`（裸数字）按 {abs: 5.0} 解析，不炸 dict()。"""
+    wdir = tmp_path / "tiny-tol-bare"
+    _write_workload(wdir, tolerance=0.01)
+    wl = wdir / "workload.yaml"
+    text = wl.read_text(encoding="utf-8")
+    replaced = text.replace("golden_tolerance:\n  abs: 0.01\n", "golden_tolerance: 5.0\n")
+    assert replaced != text
+    wl.write_text(replaced, encoding="utf-8")
+    w = load_workload(str(wdir), root=tmp_path)
+    assert pipeline.golden_tolerance(w)["abs"] == 5.0
+
+
 # -- T5.8 决策延迟位 + 拒绝路径 ----------------------------------------------
 
 

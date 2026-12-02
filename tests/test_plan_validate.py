@@ -71,6 +71,16 @@ def test_r5_rejects_missing_op(workload) -> None:
     assert any("漏掉" in e for e in report.semantic_errors)
 
 
+def test_r3_rejects_stream_id_colliding_with_op_id(workload) -> None:
+    """stream_id 与 op_id 重名会让顺序映射歧义（I5 复核发现的边角），R3 拒绝。"""
+    plan = plan_mod.load_json(EXAMPLES / "pd_like.json")
+    plan["order"]["streams"][0]["stream_id"] = "attn_0"
+    metadata = plan_mod.load_json(Path("workloads/metadata/hw-910b_kp920.json"))
+    kernels = plan_mod.load_json(Path("kernels/frozen.lock.json"))
+    report = plan_mod.validate_plan(plan, workload, metadata, kernels)
+    assert any("重名" in e for e in report.semantic_errors)
+
+
 def test_cli_plan_validate(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["plan", "validate", str(EXAMPLES / "pd_like.json")]) == 0
     assert "verdict     : OK" in capsys.readouterr().out

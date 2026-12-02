@@ -184,6 +184,9 @@ def _check_r3(plan, workload, errors):
         elif stream_at[a] > stream_at[b]:
             errors.append(f"[R3] 依赖 {a}->{b} 跨 stream 顺序反了")
     stream_ids = {s.get("stream_id") for s in plan.get("order", {}).get("streams") or []}
+    for sid in stream_ids:
+        if sid in placement:
+            errors.append(f"[R3] stream_id {sid} 与 op_id 重名（顺序映射会歧义）")
     for hint in plan.get("order", {}).get("overlap_hints") or []:
         for key in ("producer", "consumer"):
             if hint.get(key) not in stream_ids:
