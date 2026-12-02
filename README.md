@@ -1,0 +1,19 @@
+# AKbench（a+k-bench）
+
+在 Kunpeng CPU + Ascend NPU 真实硬件上，评测调度器做出的**算子级放置、切分与编排决策质量**。
+kernel 实现库冻结，提交物是声明式调度方案 JSON——评的是"选得对不对"，不是"写得快不快"。
+
+| 文档 | 内容 |
+|---|---|
+| [task.md](task.md) | v1.0 路书（范围与验收门以此为准） |
+| [arch.md](arch.md) | 长期架构地图（双域 11 场景） |
+| [docs/design.md](docs/design.md) | 设计方案（cann-bench 架构同构，提交物倒置） |
+| [docs/workplan.md](docs/workplan.md) | M0 开工计划（七迭代，验收即命令） |
+
+## 快速开始
+
+```bash
+pip install -e .
+akb --version
+bash scripts/run_tests.sh
+```

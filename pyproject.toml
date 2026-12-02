@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "akbench"
+version = "0.1.0"
+description = "a+k-bench: 评测 Kunpeng CPU + Ascend NPU 上的算子级调度决策质量（kernel 冻结，只评调度）"
+readme = "README.md"
+requires-python = ">=3.9"
+
+[project.scripts]
+akb = "akbench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
