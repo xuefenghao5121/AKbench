@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "akbench/metadata-hw/0.1.0",
+  "title": "a+k-bench 硬件 metadata 文件（design.md §4.2：指纹 + 容量约束 + 基线锚点）",
+  "type": "object",
+  "required": ["schema_version", "cpu", "npu"],
+  "properties": {
+    "schema_version": {"type": "string"},
+    "provenance": {
+      "type": "string",
+      "description": "constructed（占位）| measured（上靶实测，附采集日期与 doctor 输出）"
+    },
+    "cpu": {
+      "type": "object",
+      "required": ["arch", "total_cores"],
+      "properties": {
+        "arch": {"enum": ["x86_64", "aarch64"]},
+        "model": {"type": ["string", "null"]},
+        "total_cores": {"type": "integer", "minimum": 1},
+        "sockets": {"type": ["integer", "null"], "minimum": 1},
+        "cores_per_socket": {"type": ["integer", "null"], "minimum": 1},
+        "threads_per_core": {"type": ["integer", "null"], "minimum": 1},
+        "numa_node_count": {"type": ["integer", "null"], "minimum": 1},
+        "numa_cpu_ranges": {
+          "type": "object",
+          "description": "node0 -> '0-15' 形式的 CPU 范围表",
+          "additionalProperties": {"type": "string"}
+        }
+      }
+    },
+    "npu": {
+      "type": "object",
+      "required": ["count"],
+      "properties": {
+        "count": {"type": "integer", "minimum": 0},
+        "model": {"type": ["string", "null"]}
+      }
+    },
+    "software": {
+      "type": "object",
+      "properties": {
+        "cann_version": {"type": ["string", "null"]},
+        "driver_version": {"type": ["string", "null"]},
+        "runtime": {"type": ["string", "null"]},
+        "runtime_version": {"type": ["string", "null"]}
+      }
+    },
+    "topology": {
+      "type": "object",
+      "properties": {
+        "cpu_npu_link": {"enum": ["pcie", "hccs", null]},
+        "cpu_npu_numa_affinity": {"type": ["string", "null"]}
+      }
+    },
+    "capacity": {
+      "type": "object",
+      "description": "语义校验判据（design.md §5.2 R1/R2）",
+      "properties": {
+        "hbm_budget_gib": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "cpu_cores_available": {"type": ["integer", "null"], "minimum": 1},
+        "ddr_bandwidth_gbps": {"type": ["number", "null"], "minimum": 0}
+      }
+    },
+    "anchors": {
+      "type": ["object", "null"],
+      "description": "静态基线锚点（M1 实测回填）：{pd: {tok_s_median, cv}, af: ..., pd_linear: ...}"
+    }
+  }
+}

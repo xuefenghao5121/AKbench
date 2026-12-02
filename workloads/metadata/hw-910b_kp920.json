@@ -1,0 +1,43 @@
+{
+  "schema_version": "0.1.0",
+  "provenance": "constructed — 全部数值为占位（按鲲鹏 920 / 昇腾 910B 公开规格），T1.6 上靶后由 akb doctor --json 实测回填并改为 measured",
+  "cpu": {
+    "arch": "aarch64",
+    "model": "Kunpeng-920",
+    "total_cores": 128,
+    "sockets": 2,
+    "cores_per_socket": 64,
+    "threads_per_core": 1,
+    "numa_node_count": 8,
+    "numa_cpu_ranges": {
+      "node0": "0-15",
+      "node1": "16-31",
+      "node2": "32-47",
+      "node3": "48-63",
+      "node4": "64-79",
+      "node5": "80-95",
+      "node6": "96-111",
+      "node7": "112-127"
+    }
+  },
+  "npu": {
+    "count": 1,
+    "model": "910B3"
+  },
+  "software": {
+    "cann_version": null,
+    "driver_version": null,
+    "runtime": "vllm-ascend",
+    "runtime_version": null
+  },
+  "topology": {
+    "cpu_npu_link": "pcie",
+    "cpu_npu_numa_affinity": null
+  },
+  "capacity": {
+    "hbm_budget_gib": null,
+    "cpu_cores_available": null,
+    "ddr_bandwidth_gbps": null
+  },
+  "anchors": null
+}
