@@ -1,37 +1,47 @@
 {
   "schema_version": "0.1.0",
   "provenance": "tentative",
-  "description": "kernel 冻结清单占位（I3 R4 使用；I4 补来源/版本，G0 裁决后改为 measured）",
+  "description": "kernel 冻结清单（I4 定条目格式；来源/版本为候选值，Q3 裁决后于 G0 回填，见 kernels/FREEZE.md）",
+  "sources": {
+    "runtime-builtin": "运行时内置算子（vLLM-ascend / CANN 基线实现），版本随评测镜像的运行时锁定",
+    "cann-bench-season2": "cann-bench Season2 已验证 Ascend C 算子（候选参考来源，未裁决）",
+    "akbench-cpu": "a+k-bench 自带 CPU 侧实现（NEON/SVE GEMV 类，候选，未裁决）"
+  },
   "kernels": {
     "npu_attn_w4": {
-      "source": "runtime",
-      "version": "placeholder",
+      "source": "runtime-builtin",
+      "version": "tentative",
       "quantization": "w4a16",
-      "kinds": ["attention"]
+      "kinds": ["attention"],
+      "notes": "decode 注意力算子；候选来源与版本见 FREEZE.md §来源论证"
     },
     "npu_router_w4": {
-      "source": "runtime",
-      "version": "placeholder",
+      "source": "runtime-builtin",
+      "version": "tentative",
       "quantization": "w4a16",
-      "kinds": ["router"]
+      "kinds": ["router"],
+      "notes": "MoE 门控（小 GEMM + softmax）；候选来源见 FREEZE.md"
     },
     "npu_expert_w4": {
-      "source": "runtime",
-      "version": "placeholder",
+      "source": "cann-bench-season2",
+      "version": "tentative",
       "quantization": "w4a16",
-      "kinds": ["expert", "shared_expert"]
+      "kinds": ["expert", "shared_expert"],
+      "notes": "专家 GEMM/GEMV 类，w4a16；cann-bench Season2 为候选，未裁决"
     },
     "cpu_moe_gemv": {
-      "source": "runtime",
-      "version": "placeholder",
+      "source": "akbench-cpu",
+      "version": "tentative",
       "quantization": "w4a16",
-      "kinds": ["expert", "shared_expert"]
+      "kinds": ["expert", "shared_expert"],
+      "notes": "鲲鹏 SVE GEMV 类专家计算；实现与版本候选，编译验证留上靶（规则 8c）"
     },
     "cpu_attn": {
-      "source": "runtime",
-      "version": "placeholder",
+      "source": "akbench-cpu",
+      "version": "tentative",
       "quantization": "w4a16",
-      "kinds": ["attention", "router"]
+      "kinds": ["attention", "router"],
+      "notes": "CPU 侧注意力/门控算子；实现与版本候选，编译验证留上靶"
     }
   }
 }
