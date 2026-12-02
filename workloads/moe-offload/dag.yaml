@@ -1,0 +1,45 @@
+schema_version: "0.1.0"
+provenance: constructed
+description: >-
+  v0 MoE offload 阶段感知 DAG。layer_template 每个节点按 {layer}/{expert} 展开；
+  op_id 保持中性，冷热由 activation_frequency 表达，不写进 id。
+  Q5 未裁决：num_layers/num_experts/num_active_experts 由 workload.yaml 提供，可整体替换。
+
+layer_template:
+  nodes:
+    - id: "attn_{layer}"
+      kind: attention
+      weight_shape: [4, "{hidden_size}", "{hidden_size}"]
+      activation_frequency: 1.0
+      note: QKV+O 合并为一次算子；decode 每步 1 token
+
+    - id: "router_{layer}"
+      kind: router
+      weight_shape: [1, "{hidden_size}", "{num_experts}"]
+      activation_frequency: 1.0
+
+    - id: "shared_{layer}"
+      kind: shared_expert
+      weight_shape: [3, "{hidden_size}", "{shared_expert_intermediate_size}"]
+      activation_frequency: 1.0
+
+    - id: "expert_{layer}_{expert}"
+      kind: expert
+      repeat: "{num_experts}"
+      weight_shape: [3, "{hidden_size}", "{moe_intermediate_size}"]
+      activation_frequency: zipf
+
+  edges:
+    - from: "attn_{layer}"
+      to: "router_{layer}"
+    - from: "attn_{layer}"
+      to: "shared_{layer}"
+    - from: "router_{layer}"
+      to: "expert_{layer}_{expert}"
+      fanout: true
+    # 层边界：最后一层的 to 节点不存在，加载器会跳过
+    - from: "expert_{layer}_{expert}"
+      to: "attn_{layer+1}"
+      fanout: true
+    - from: "shared_{layer}"
+      to: "attn_{layer+1}"

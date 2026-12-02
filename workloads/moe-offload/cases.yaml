@@ -1,0 +1,28 @@
+schema_version: "0.1.0"
+description: >-
+  decode 阶段的输入变体。golden 在 M0 允许为空；声明了 golden 但文件缺失会被加载器拒绝。
+cases:
+  - id: case_0001
+    seq_len: 128
+    batch: 1
+    seed: 20261202
+    golden: null
+    note: 基线 decode 窗口
+  - id: case_0002
+    seq_len: 512
+    batch: 1
+    seed: 20261203
+    golden: null
+    note: 长上下文
+  - id: case_0003
+    seq_len: 2048
+    batch: 1
+    seed: 20261204
+    golden: null
+    note: 长上下文压力
+  - id: case_0004
+    seq_len: 512
+    batch: 4
+    seed: 20261205
+    golden: null
+    note: 小批量吞吐

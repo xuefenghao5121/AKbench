@@ -1,0 +1,36 @@
+schema_version: "0.1.0"
+name: moe-offload
+model: deepseek-v4-flash
+provenance: constructed
+stage: decode
+quantization: w4a16
+runtime: vllm-ascend
+block_size: 128
+
+batch:
+  max_batch_size: 8
+  default_batch_size: 1
+  note: 调度方案不改变 batch；这是 workload 固定参数
+
+sequence:
+  prompt_tokens: 1
+  decode_tokens: 128
+  note: decode 阶段每步 1 token；prefill 暂不在 v0 范围
+
+# 参照 DeepSeek-V4-Flash 的规模假设；Q5 未裁决，层数/专家数/激活专家数可替换。
+# 52 层 × 192 专家，每层激活 8 个；w4a16 下总权重约 137 GiB（不含量化 scale 开销）。
+parameters:
+  num_layers: 52
+  num_experts: 192
+  num_active_experts: 8
+  hidden_size: 6144
+  moe_intermediate_size: 1536
+  shared_expert_intermediate_size: 3072
+  vocab_size: 129280
+  attention_heads: 48
+  weight_bits: 4
+  expert_activation_zipf: 0.5
+
+dag: dag.yaml
+cases: cases.yaml
+golden_dir: golden

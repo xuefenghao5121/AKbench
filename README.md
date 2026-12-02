@@ -9,11 +9,14 @@ kernel 实现库冻结，提交物是声明式调度方案 JSON——评的是"�
 | [arch.md](arch.md) | 长期架构地图（双域 11 场景） |
 | [docs/design.md](docs/design.md) | 设计方案（cann-bench 架构同构，提交物倒置） |
 | [docs/workplan.md](docs/workplan.md) | M0 开工计划（七迭代，验收即命令） |
+| [docs/dag-format.md](docs/dag-format.md) | workload/DAG 数据格式（I2） |
+| [docs/q5-scale-options.md](docs/q5-scale-options.md) | Q5 workload 规模选项（待 G0 裁决） |
 
 ## 快速开始
 
 ```bash
 pip install -e .
 akb --version
+akb workload show moe-offload
 bash scripts/run_tests.sh
 ```
