@@ -11,8 +11,10 @@ def test_version_exposed():
     assert akbench.__version__ == "0.1.0"
 
 
-def test_all_subcommands_are_placeholder():
-    for command in SUBCOMMANDS:
+def test_unimplemented_subcommands_are_placeholder():
+    placeholders = [c for c, (_, iteration) in SUBCOMMANDS.items() if iteration is not None]
+    assert placeholders == ["workload", "plan", "baseline", "run"]
+    for command in placeholders:
         assert main([command]) == NOT_IMPLEMENTED_EXIT
 
 
