@@ -1,6 +1,6 @@
 {
   "schema_version": "0.1.0",
-  "provenance": "constructed — 全部数值为占位（按鲲鹏 920 / 昇腾 910B 公开规格），T1.6 上靶后由 akb doctor --json 实测回填并改为 measured",
+  "provenance": "constructed — 全部数值为占位（按鲲鹏 920 / 昇腾 910B 公开规格）；capacity.hbm_budget_gib=80 是构造上限，T1.6 上靶后按实测回填并改为 measured",
   "cpu": {
     "arch": "aarch64",
     "model": "Kunpeng-920",
@@ -35,8 +35,8 @@
     "cpu_npu_numa_affinity": null
   },
   "capacity": {
-    "hbm_budget_gib": null,
-    "cpu_cores_available": null,
+    "hbm_budget_gib": 80,
+    "cpu_cores_available": 128,
     "ddr_bandwidth_gbps": null
   },
   "anchors": null

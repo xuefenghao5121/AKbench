@@ -18,7 +18,7 @@ NOT_IMPLEMENTED_EXIT = 2
 SUBCOMMANDS: dict[str, tuple[str, str | None]] = {
     "doctor": ("环境自检：硬件指纹采集，可选与 metadata 参考文件比对", None),
     "workload": ("workload 加载、校验与展示", None),
-    "plan": ("调度方案校验（语法 + 语义）", "I3"),
+    "plan": ("调度方案校验（语法 + 语义）", None),
     "baseline": ("静态基线方案生成（pd / af / pd_linear）", "I4"),
     "run": ("评测主流程：校验 -> 翻译 -> 执行 -> 采集 -> 报告", "I5"),
 }
@@ -46,8 +46,19 @@ def build_parser() -> argparse.ArgumentParser:
     workload.add_argument("--root", type=Path, default=Path("workloads"),
                           help="workload 根目录（默认 ./workloads）")
 
+    plan = sub.add_parser("plan", help=SUBCOMMANDS["plan"][0])
+    plan_sub = plan.add_subparsers(dest="plan_command", metavar="<action>")
+    validate = plan_sub.add_parser("validate", help="校验一份方案 JSON（语法 + R1–R5）")
+    validate.add_argument("file", type=Path)
+    validate.add_argument("--workload", default="moe-offload")
+    validate.add_argument("--root", type=Path, default=Path("workloads"))
+    validate.add_argument(
+        "--metadata", type=Path, default=Path("workloads/metadata/hw-910b_kp920.json"))
+    validate.add_argument("--kernels", type=Path, default=Path("kernels/frozen.lock.json"))
+    validate.add_argument("--json", action="store_true", help="以 JSON 输出校验报告")
+
     for name, (help_text, iteration) in SUBCOMMANDS.items():
-        if name in ("doctor", "workload"):
+        if name in ("doctor", "workload", "plan"):
             continue
         sub.add_parser(name, help=f"{help_text}（{iteration} 实现）")
     return parser
@@ -106,6 +117,24 @@ def _cmd_workload(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_plan(args: argparse.Namespace) -> int:
+    from akbench import plan as plan_mod
+    from akbench import workload as workload_mod
+
+    try:
+        workload = workload_mod.load_workload(args.workload, root=args.root)
+        report = plan_mod.validate_file(
+            args.file, workload, metadata_path=args.metadata, kernels_path=args.kernels)
+    except (workload_mod.WorkloadError, OSError, json.JSONDecodeError) as exc:
+        print(f"plan error: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(plan_mod.format_report(report, args.file))
+    return 0 if report.ok else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -116,6 +145,10 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_doctor(args)
     if args.command == "workload":
         return _cmd_workload(args)
+    if args.command == "plan":
+        if getattr(args, "plan_command", None) != "validate":
+            parser.parse_args(["plan", "--help"])
+        return _cmd_plan(args)
     iteration = SUBCOMMANDS[args.command][1]
     print(f"akb {args.command}: 未实现（占位，{iteration} 落地）", file=sys.stderr)
     return NOT_IMPLEMENTED_EXIT

@@ -1,0 +1,37 @@
+{
+  "schema_version": "0.1.0",
+  "provenance": "tentative",
+  "description": "kernel 冻结清单占位（I3 R4 使用；I4 补来源/版本，G0 裁决后改为 measured）",
+  "kernels": {
+    "npu_attn_w4": {
+      "source": "runtime",
+      "version": "placeholder",
+      "quantization": "w4a16",
+      "kinds": ["attention"]
+    },
+    "npu_router_w4": {
+      "source": "runtime",
+      "version": "placeholder",
+      "quantization": "w4a16",
+      "kinds": ["router"]
+    },
+    "npu_expert_w4": {
+      "source": "runtime",
+      "version": "placeholder",
+      "quantization": "w4a16",
+      "kinds": ["expert", "shared_expert"]
+    },
+    "cpu_moe_gemv": {
+      "source": "runtime",
+      "version": "placeholder",
+      "quantization": "w4a16",
+      "kinds": ["expert", "shared_expert"]
+    },
+    "cpu_attn": {
+      "source": "runtime",
+      "version": "placeholder",
+      "quantization": "w4a16",
+      "kinds": ["attention", "router"]
+    }
+  }
+}

@@ -13,7 +13,7 @@ def test_version_exposed():
 
 def test_unimplemented_subcommands_are_placeholder():
     placeholders = [c for c, (_, iteration) in SUBCOMMANDS.items() if iteration is not None]
-    assert placeholders == ["plan", "baseline", "run"]
+    assert placeholders == ["baseline", "run"]
     for command in placeholders:
         assert main([command]) == NOT_IMPLEMENTED_EXIT
 
