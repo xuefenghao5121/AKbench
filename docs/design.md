@@ -130,7 +130,7 @@ cann-bench 每个算子任务 = `proto.yaml`（规范）+ `golden.py`（参考�
 
 cann-bench 把性能基线放在 `tasks/metadata/<hardware>.json`。a+k-bench 的对应文件扩展为：
 
-1. **硬件指纹**：CPU 型号/核数/NUMA、NPU 型号/卡数、CANN/驱动/运行时/torch_npu 版本、链路拓扑。报告必须附带指纹，无指纹的结果不录入（task.md §5 归因优先）。
+1. **硬件指纹**：CPU 架构（x86_64/aarch64，一等字段）/型号/核数/NUMA、NPU 型号/卡数、CANN/驱动/运行时/torch_npu 版本、链路拓扑。报告必须附带指纹，无指纹的结果不录入（task.md §5 归因优先）。
 2. **容量约束**：HBM 预算、可用 CPU 核数、DDR 带宽——语义校验的判据（§5.2）。
 3. **基线锚点**：三种静态基线在该硬件上的历史中位 tok/s 与 CV，SAP 的分母数据（§6）。初值由 M1 实测写入，之后只在受控条件下更新并记录版本。
 

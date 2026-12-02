@@ -16,6 +16,7 @@
 5. **硬件标注**：每个迭代标注硬件需求。`[无NPU]` = 本机/任意 x64 或 arm 开发机可完成；`[上靶]` = 需要 910B + 鲲鹏目标机。目标机排队不阻塞 `[无NPU]` 迭代。
 6. **测试先行于上靶**：所有逻辑（校验、生成、评分、报告）在无 NPU 环境用单测和 mock 执行器覆盖；目标机时间只花在真执行上。
 7. **开放问题不静默消解**：`design.md` §11 的六个开放问题（Q1 决策粒度 / Q2 运行时能力 / Q3 kernel 来源 / Q4 golden 容差 / Q5 workload 规模 / Q6 SAP 参数）在对应迭代的报告里必须显式记录"已裁决 / 仍悬置"，悬置问题不得拖过 G0。
+8. **架构双轨**：本机为 x86_64 开发机，目标机鲲鹏为 **aarch64**。所有开发遵循：(a) 解析/探测代码不得假设架构，`arch` 为指纹一等字段；(b) 单测 fixture 同时覆盖 x86（本机实测）与 aarch64（鲲鹏样例先按公开真实输出构造并标注 `provenance: constructed`，上靶后实测替换）；(c) 编译执行类组件（NEON/SVE kernel、CANN、vLLM-ascend）本机只做接口与逻辑，编译与运行验证一律留上靶；(d) Docker base 镜像按 `linux/arm64` 设计。
 
 ---
 
@@ -78,7 +79,7 @@ find . -name .gitkeep | wc -l                                         # ≥ 6（
 
 - [ ] T1.1 定义 `metadata` 自身的 JSON Schema（指纹字段、容量约束字段、锚点字段的占位），文件 `workloads/metadata/schema.json`
 - [ ] T1.2 采集器：`lscpu`（核数/NUMA/型号）、`npu-smi`（设备可见性/型号）、CANN 与驱动版本探测；每个采集器独立可测
-- [ ] T1.3 采集器单测：用 fixture 假输出（含"无 npu-smi 命令"、"npu-smi 返回异常"两种）验证解析与 degraded 标注
+- [ ] T1.3 采集器单测：fixture 双架构（x86 本机实测 + 鲲鹏 aarch64 构造样例，全局规则 8），另含"无 npu-smi 命令"、"npu-smi 返回异常"两种 degraded 场景
 - [ ] T1.4 `akb doctor [--json]`：汇总为指纹，与 `workloads/metadata/hw-*.json` 比对，输出"一致/漂移"结论
 - [ ] T1.5 写入 `workloads/metadata/hw-910b_kp920.json` 初版（数值占位，上靶后由 doctor 实测覆盖）
 - [ ] T1.6 `[上靶]` 在目标机跑 doctor，回填真实指纹，确认 NPU 可见性与 `npu-smi` 一致
