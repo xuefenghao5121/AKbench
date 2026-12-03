@@ -163,7 +163,8 @@ def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any]
         "adapter": adapter.name,
         "host_arch": platform.machine(),
         "metadata_provenance": str(metadata.get("provenance", "unknown")),
-        "host_note": "开发机 x86_64 + mock（无 NPU）" if adapter.name == "mock" else "",
+        "host_note": f"开发机 {platform.machine()} + mock（无 NPU）"
+        if adapter.name == "mock" else "",
         "mock_params": (asdict(adapter.params) if isinstance(adapter, MockAdapter)
                         else None),
     }
