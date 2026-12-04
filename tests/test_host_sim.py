@@ -185,12 +185,14 @@ def test_pipeline_marks_overlap_modeled(ctx, workload, tmp_path: Path) -> None:
     perf = json.loads(Path(result2.reports["performance"][0]).read_text(encoding="utf-8"))
     assert perf["summary"]["overlap_hints"]["modeled"] is True
     assert perf["fingerprint"]["host_sim_params"]["overlap_enabled"] is True
+    assert "decode_comparison" not in perf["summary"]
 
 
 # -- T5s.5 管线接入：评分与 mock 同排名、报告分栏过 schema ---------------------
 
 
 def test_pipeline_host_sim_score_matches_mock(ctx, workload, tmp_path: Path) -> None:
+    from akbench import baselines
     from akbench.executor import pipeline
 
     mock_result = pipeline.run_evaluation(
@@ -207,8 +209,24 @@ def test_pipeline_host_sim_score_matches_mock(ctx, workload, tmp_path: Path) -> 
     assert case["host_measured"]["provenance"] == "measured (wall clock)"
     assert case["device_simulated"]["overlap_enabled"] is False
     assert perf["synthetic"] is True
+    comparison = perf["summary"]["decode_comparison"]
+    assert comparison == sim_result.decode_comparison
+    assert comparison["baseline"] == "pd_linear"
+
+    adapter = HostSimAdapter(HostSimParams(host_repeat=1))
+    baseline = baselines.generate("pd_linear", workload, ctx[1])
+    baseline_cases = adapter.execute(adapter.translate(baseline, workload), workload.cases)
+    assert len(comparison["cases"]) == len(perf["cases"]) == len(baseline_cases)
+    for row, plan_case, baseline_case in zip(comparison["cases"], perf["cases"], baseline_cases):
+        assert row["case_id"] == plan_case["case_id"] == baseline_case.case_id
+        assert row["seq_len"] == plan_case["seq_len"] == baseline_case.seq_len
+        assert row["batch"] == plan_case["batch"] == baseline_case.batch
+        assert round(row["plan_tpot_ms"], 4) == plan_case["tpot_ms"]
+        assert row["baseline_tpot_ms"] == baseline_case.tpot_ms
+        assert row["speedup"] == pytest.approx(
+            plan_case["tok_s"] / baseline_case.tok_s, rel=1e-4)
     md = Path(sim_result.reports["performance"][1]).read_text(encoding="utf-8")
-    assert "主机段实测" in md
+    assert "主机段实测" in md and "pd_linear TPOT (ms)" in md
 
 
 def test_trace_file_written_when_enabled(ctx, workload, tmp_path: Path) -> None:

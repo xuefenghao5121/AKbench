@@ -84,7 +84,35 @@
             }
             }
           },
-          "summary": {"type": "object"}
+          "summary": {
+            "type": "object",
+            "properties": {
+              "decode_comparison": {
+                "type": "object",
+                "required": ["baseline", "cases"],
+                "properties": {
+                  "baseline": {"const": "pd_linear"},
+                  "cases": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["case_id", "seq_len", "batch", "plan_tpot_ms",
+                                   "baseline_tpot_ms", "speedup"],
+                      "properties": {
+                        "case_id": {"type": "string"},
+                        "seq_len": {"type": "integer", "minimum": 1},
+                        "batch": {"type": "integer", "minimum": 1},
+                        "plan_tpot_ms": {"type": "number", "exclusiveMinimum": 0},
+                        "baseline_tpot_ms": {"type": "number", "exclusiveMinimum": 0},
+                        "speedup": {"type": "number", "exclusiveMinimum": 0}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },

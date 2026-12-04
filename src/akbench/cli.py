@@ -20,7 +20,7 @@ SUBCOMMANDS: dict[str, tuple[str, str | None]] = {
     "workload": ("workload 加载、校验与展示", None),
     "plan": ("调度方案校验（语法 + 语义）", None),
     "baseline": ("静态基线方案生成（pd / af / pd_linear）", None),
-    "run": ("评测主流程：校验 -> 翻译 -> 执行 -> 采集 -> 评分 -> 报告（当前提供 --mock）", None),
+    "run": ("评测调度方案（支持 --host-sim / --mock）", None),
 }
 
 
@@ -210,6 +210,7 @@ def _cmd_baseline(args: argparse.Namespace) -> int:
 
 def _cmd_run(args: argparse.Namespace) -> int:
     from akbench import plan as plan_mod
+    from akbench import report as report_mod
     from akbench import workload as workload_mod
     from akbench.executor import pipeline
 
@@ -249,7 +250,9 @@ def _cmd_run(args: argparse.Namespace) -> int:
     print(f"plan        : {args.file}")
     print(f"workload    : {workload.name}")
     print(f"verdict     : {'accepted' if result.ok else 'rejected'}")
-    if result.score:
+    if result.decode_comparison is not None:
+        print(report_mod.render_decode_comparison(result.decode_comparison))
+    elif result.score:
         score = result.score
         print(f"median tok/s: {score['plan_median_tok_s']}"
               f"（best baseline {score['best_baseline']}"

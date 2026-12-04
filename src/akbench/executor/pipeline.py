@@ -22,6 +22,7 @@ from akbench.workload import Workload
 
 #: golden 容差默认值（Q4 未裁决的占位：abs 1e-2；workload 可覆盖）
 DEFAULT_GOLDEN_TOLERANCE = {"abs": 1e-2}
+DECODE_BASELINE = "pd_linear"
 
 
 class PipelineError(RuntimeError):
@@ -33,6 +34,7 @@ class EvaluationResult:
     verdict: str                      # accepted / rejected
     score: dict[str, Any] | None      # verdict=accepted 时有
     reports: dict[str, list[str]]     # stage -> [json 路径, md 路径]
+    decode_comparison: dict[str, Any] | None = None
 
     @property
     def ok(self) -> bool:
@@ -182,14 +184,27 @@ def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any]
 
     # 3) 基线分母：同一条 translate→execute 路径
     baseline_metrics: dict[str, dict[str, float]] = {}
+    decode_comparison = None
     for name in baseline_names:
         baseline_plan = baselines.generate(name, workload, metadata)
         check = plan_mod.validate_plan(baseline_plan, workload, metadata, kernels)
         if not check.ok:
             raise PipelineError(
                 f"基线 {name} 未过校验（生成器 bug）：{check.semantic_errors[:2]}")
-        baseline_metrics[name] = _tok_per_case(
-            _execute_plan(adapter, baseline_plan, workload, fingerprint))
+        baseline_cases = _execute_plan(adapter, baseline_plan, workload, fingerprint)
+        baseline_metrics[name] = _tok_per_case(baseline_cases)
+        if (name == DECODE_BASELINE and isinstance(adapter, HostSimAdapter)
+                and not adapter.params.overlap_enabled):
+            baseline_ms = {m.case_id: m.tpot_ms for m in baseline_cases}
+            decode_comparison = {
+                "baseline": name,
+                "cases": [
+                    {"case_id": m.case_id, "seq_len": m.seq_len, "batch": m.batch,
+                     "plan_tpot_ms": m.tpot_ms, "baseline_tpot_ms": baseline_ms[m.case_id],
+                     "speedup": baseline_ms[m.case_id] / m.tpot_ms}
+                    for m in metrics
+                ],
+            }
 
     # 4) score（Q6 参数集中在 ScoringParams）
     plan_toks = _tok_per_case(metrics)
@@ -258,13 +273,16 @@ def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any]
                         if overlap_modeled else
                         "mock/host-sim v0 线性执行不建模重叠，显式标注而非静默忽略"
                         "（design §5.1 修订 4；M1 真机或 Q2 裁决）")
+        summary = {
+            "median_tok_s": score["plan_median_tok_s"],
+            "median_tpot_ms": round(e2e_ms, 4),
+            "overlap_hints": {"received": len(overlap_hints), "modeled": overlap_modeled,
+                              "note": overlap_note},
+        }
+        if decode_comparison is not None:
+            summary["decode_comparison"] = decode_comparison
         performance = report_mod.build_performance(
-            label, workload.name, fingerprint, cases_payload,
-            {"median_tok_s": score["plan_median_tok_s"],
-             "median_tpot_ms": round(e2e_ms, 4),
-             "overlap_hints": {"received": len(overlap_hints),
-                               "modeled": overlap_modeled,
-                               "note": overlap_note}})
+            label, workload.name, fingerprint, cases_payload, summary)
         j, m = report_mod.write_report(out_dir, "performance", ts, performance,
                                        report_mod.render_performance_md(performance))
         reports["performance"] = [str(j), str(m)]
@@ -274,7 +292,7 @@ def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any]
                                        report_mod.render_final_md(final))
         reports["final"] = [str(j), str(m)]
 
-    return EvaluationResult("accepted", score, reports)
+    return EvaluationResult("accepted", score, reports, decode_comparison)
 
 
 __all__ = [

@@ -117,6 +117,22 @@ def render_correctness_md(payload: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_decode_comparison(comparison: dict[str, Any]) -> str:
+    baseline = comparison["baseline"]
+    lines = [
+        "仿真解码对比（非真机实测；TPOT 越低越好，加速比 > 1 表示比基线快）",
+        "",
+        f"| 用例 | 上下文长度 | 批大小 | 方案 TPOT (ms) | {baseline} TPOT (ms) | 加速比 |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for case in comparison["cases"]:
+        lines.append(
+            f"| {case['case_id']} | {case['seq_len']} | {case['batch']} "
+            f"| {case['plan_tpot_ms']:.3f} | {case['baseline_tpot_ms']:.3f} "
+            f"| {case['speedup']:.3f}× |")
+    return "\n".join(lines)
+
+
 def render_performance_md(payload: dict[str, Any]) -> str:
     fp = payload["fingerprint"]
     host_sim = fp.get("adapter") == "host-sim"
@@ -124,6 +140,7 @@ def render_performance_md(payload: dict[str, Any]) -> str:
                 "host_measured 为主机段墙钟实测，M1 前只展示不入分**"
                 if host_sim else
                 "- **全部数字 synthetic: true（mock 解析模型，非真机实测）**")
+    s = payload.get("summary", {})
     lines = [
         f"# akb performance eval — {payload['plan']}",
         "",
@@ -132,14 +149,17 @@ def render_performance_md(payload: dict[str, Any]) -> str:
         f"- metadata provenance: {fp['metadata_provenance']}",
         sim_note,
         "",
+    ]
+    if "decode_comparison" in s:
+        lines.extend([f"## {render_decode_comparison(s['decode_comparison'])}", ""])
+    lines.extend([
         "| case | seq | batch | tok/s | TPOT ms | util NPU | util CPU |",
         "|---|---|---|---|---|---|---|",
-    ]
+    ])
     for c in payload["cases"]:
         u = c.get("utilization", {})
         lines.append(f"| {c['case_id']} | {c['seq_len']} | {c['batch']} | {c['tok_s']} "
                      f"| {c['tpot_ms']} | {u.get('npu_hbm')} | {u.get('cpu_ddr')} |")
-    s = payload.get("summary", {})
     if s:
         lines.append("")
         lines.append(f"- 中位 tok/s：{s.get('median_tok_s')}")

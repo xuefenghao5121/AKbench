@@ -95,6 +95,7 @@ def test_reports_written_and_schema_valid(ctx, tmp_path: Path) -> None:
     assert final["score"]["golden_declared"] == 0  # moe-offload 未声明 golden（vacuous）
     perf = json.loads(Path(result.reports["performance"][0]).read_text(encoding="utf-8"))
     assert perf["summary"]["overlap_hints"]["modeled"] is False  # 不静默忽略
+    assert "decode_comparison" not in perf["summary"]
     md = Path(result.reports["final"][1]).read_text(encoding="utf-8")
     assert "PlanScore" in md and "synthetic" in md
 
