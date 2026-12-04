@@ -56,7 +56,9 @@
               "adapter": {"type": "string"},
               "host_arch": {"type": "string"},
               "metadata_provenance": {"type": "string"},
-              "mock_params": {"type": "object"}
+              "mock_params": {"type": ["object", "null"]},
+              "host_sim_params": {"type": ["object", "null"]},
+              "host_note": {"type": "string"}
             }
           },
           "cases": {
@@ -72,11 +74,14 @@
                 "tpot_ms": {"type": "number"},
                 "ttft_ms": {"type": ["number", "null"]},
                 "stage": {"type": "object"},
-                "interaction": {"type": "object"},
-                "utilization": {"type": "object"},
-                "decision_latency_ms": {"type": ["number", "null"]},
-                "synthetic": {"const": true}
-              }
+              "interaction": {"type": "object"},
+              "utilization": {"type": "object"},
+              "decision_latency_ms": {"type": ["number", "null"]},
+              "host_measured": {"type": "object"},
+              "device_simulated": {"type": "object"},
+              "trace_path": {"type": ["string", "null"]},
+              "synthetic": {"const": true}
+            }
             }
           },
           "summary": {"type": "object"}

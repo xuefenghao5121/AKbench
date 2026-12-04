@@ -119,13 +119,18 @@ def render_correctness_md(payload: dict[str, Any]) -> str:
 
 def render_performance_md(payload: dict[str, Any]) -> str:
     fp = payload["fingerprint"]
+    host_sim = fp.get("adapter") == "host-sim"
+    sim_note = ("- **评分时间线 synthetic: true（host-sim 逐 op 仿真）；"
+                "host_measured 为主机段墙钟实测，M1 前只展示不入分**"
+                if host_sim else
+                "- **全部数字 synthetic: true（mock 解析模型，非真机实测）**")
     lines = [
         f"# akb performance eval — {payload['plan']}",
         "",
         f"- workload: `{payload['workload']}`  adapter: {fp['adapter']}"
         f"  host: {fp['host_arch']}",
         f"- metadata provenance: {fp['metadata_provenance']}",
-        "- **全部数字 synthetic: true（mock 解析模型，非真机实测）**",
+        sim_note,
         "",
         "| case | seq | batch | tok/s | TPOT ms | util NPU | util CPU |",
         "|---|---|---|---|---|---|---|",
@@ -138,6 +143,27 @@ def render_performance_md(payload: dict[str, Any]) -> str:
     if s:
         lines.append("")
         lines.append(f"- 中位 tok/s：{s.get('median_tok_s')}")
+    if host_sim and payload["cases"] and payload["cases"][0].get("host_measured"):
+        lines.extend([
+            "",
+            "## 主机段实测（wall clock，不入评分）",
+            "",
+            "| case | dispatch ms | recycle ms | simulate wall ms | host total ms | CV | repeats |",
+            "|---|---|---|---|---|---|---|",
+        ])
+        for c in payload["cases"]:
+            h = c["host_measured"]
+            lines.append(
+                f"| {c['case_id']} | {h['dispatch_ms']} | {h['recycle_ms']} "
+                f"| {h['simulate_wall_ms']} | {h['host_total_ms']} | {h['cv']} "
+                f"| {h['repeats']} |")
+        d = payload["cases"][0].get("device_simulated") or {}
+        lines.extend([
+            "",
+            f"- 设备段仿真事件：compute={d.get('compute_events')} "
+            f"transfer={d.get('transfer_events')} overlap={d.get('overlap_enabled')}"
+            f" provisional={d.get('provisional')}",
+        ])
     return "\n".join(lines) + "\n"
 
 

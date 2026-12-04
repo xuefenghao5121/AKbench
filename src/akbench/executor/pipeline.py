@@ -16,6 +16,7 @@ from akbench import baselines, scoring
 from akbench import plan as plan_mod
 from akbench import report as report_mod
 from akbench.executor import CaseMetrics, RuntimeAdapter
+from akbench.executor.host_sim import HostSimAdapter, HostSimParams
 from akbench.executor.mock_adapter import MockAdapter, MockParams
 from akbench.workload import Workload
 
@@ -159,14 +160,22 @@ def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any]
         return EvaluationResult("rejected", None, reports)
 
     # 2) translate + execute（被测方案）
+    if isinstance(adapter, MockAdapter):
+        host_note = f"开发机 {platform.machine()} + mock（无 NPU）"
+    elif isinstance(adapter, HostSimAdapter):
+        host_note = (f"开发机 {platform.machine()} + host-sim（无 NPU；"
+                     "主机段实测/设备段仿真）")
+    else:
+        host_note = ""
     fingerprint = {
         "adapter": adapter.name,
         "host_arch": platform.machine(),
         "metadata_provenance": str(metadata.get("provenance", "unknown")),
-        "host_note": f"开发机 {platform.machine()} + mock（无 NPU）"
-        if adapter.name == "mock" else "",
+        "host_note": host_note,
         "mock_params": (asdict(adapter.params) if isinstance(adapter, MockAdapter)
                         else None),
+        "host_sim_params": (asdict(adapter.params) if isinstance(adapter, HostSimAdapter)
+                            else None),
     }
     metrics = _execute_plan(adapter, plan, workload, fingerprint)
     golden = check_golden(workload, metrics)
@@ -212,8 +221,14 @@ def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any]
         "plan_score": round(plan_score, 4),
         "params": params.as_dict(),
     }
+    if isinstance(adapter, HostSimAdapter):
+        synthetic_note = ("评分时间线 synthetic: true（host-sim 逐 op 仿真，非真机实测；"
+                          "host_measured_* 为主机段墙钟实测，M1 前只展示不入分）")
+    else:
+        synthetic_note = ("全部数字 synthetic: true（mock 解析模型，非真机实测，"
+                          "M1 前不得引用为性能结论）")
     notes = [
-        "全部数字 synthetic: true（mock 解析模型，非真机实测，M1 前不得引用为性能结论）",
+        synthetic_note,
         "决策延迟未测：评分用延迟只认外部计时入参（T5.8 预留位）；方案 scheduler_meta"
         " 自报值仅注释、不进评分（design §5.1 修订 2）",
         f"SAP 参数为 Q6 初值（cap={params.sap_cap}, w_p={params.w_performance}, "
@@ -237,13 +252,19 @@ def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any]
 
         cases_payload = [cm.as_dict() for cm in metrics]
         overlap_hints = (plan.get("order") or {}).get("overlap_hints") or []
+        overlap_modeled = (isinstance(adapter, HostSimAdapter)
+                           and adapter.params.overlap_enabled)
+        overlap_note = ("host-sim provisional overlap：Q2 未裁决，语义可能在 G0/M1 调整"
+                        if overlap_modeled else
+                        "mock/host-sim v0 线性执行不建模重叠，显式标注而非静默忽略"
+                        "（design §5.1 修订 4；M1 真机或 Q2 裁决）")
         performance = report_mod.build_performance(
             label, workload.name, fingerprint, cases_payload,
             {"median_tok_s": score["plan_median_tok_s"],
              "median_tpot_ms": round(e2e_ms, 4),
-             "overlap_hints": {"received": len(overlap_hints), "modeled": False,
-                               "note": "mock v0 线性执行不建模重叠，显式标注而非静默忽略"
-                                       "（design §5.1 修订 4；M1 真机或 Q2 裁决）"}})
+             "overlap_hints": {"received": len(overlap_hints),
+                               "modeled": overlap_modeled,
+                               "note": overlap_note}})
         j, m = report_mod.write_report(out_dir, "performance", ts, performance,
                                        report_mod.render_performance_md(performance))
         reports["performance"] = [str(j), str(m)]
@@ -259,6 +280,8 @@ def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any]
 __all__ = [
     "DEFAULT_GOLDEN_TOLERANCE",
     "EvaluationResult",
+    "HostSimAdapter",
+    "HostSimParams",
     "PipelineError",
     "MockParams",
     "check_golden",

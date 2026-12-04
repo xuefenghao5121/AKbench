@@ -66,9 +66,13 @@ class CaseMetrics:
     output: list[float]
     decision_latency_ms: float | None = None
     synthetic: bool = True
+    # I5.5 host-sim 分栏字段：MockAdapter 产出时保持 None，报告形态不变
+    host_measured: dict[str, Any] | None = None
+    device_simulated: dict[str, Any] | None = None
+    trace_path: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        payload = {
             "case_id": self.case_id,
             "seq_len": self.seq_len,
             "batch": self.batch,
@@ -82,6 +86,13 @@ class CaseMetrics:
             "decision_latency_ms": self.decision_latency_ms,
             "synthetic": self.synthetic,
         }
+        if self.host_measured is not None:
+            payload["host_measured"] = self.host_measured
+        if self.device_simulated is not None:
+            payload["device_simulated"] = self.device_simulated
+        if self.trace_path is not None:
+            payload["trace_path"] = self.trace_path
+        return payload
 
 
 class RuntimeAdapter(Protocol):

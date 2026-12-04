@@ -77,7 +77,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--metadata", type=Path, default=Path("workloads/metadata/hw-910b_kp920.json"))
     run.add_argument("--kernels", type=Path, default=Path("kernels/frozen.lock.json"))
     run.add_argument("--mock", action="store_true",
-                     help="用 mock 解析式执行器（唯一实现；真机 adapter M1 提供）")
+                     help="用 mock 解析式执行器（逐层 roofline；真机 adapter M1 提供）")
+    run.add_argument("--host-sim", action="store_true",
+                     help="用 host-sim 执行器（主机流程实测 + 逐 op 虚拟时钟，无 NPU 可跑）")
+    run.add_argument("--overlap", action="store_true",
+                     help="host-sim 专属：开启 provisional overlap（Q2 未裁决，默认关）")
+    run.add_argument("--trace", action="store_true",
+                     help="host-sim 专属：完整事件轨迹写 akb_trace_*.json")
     run.add_argument("-o", "--out-dir", type=Path, default=Path("reports"),
                      help="报告输出目录（默认 ./reports）")
 
@@ -207,15 +213,32 @@ def _cmd_run(args: argparse.Namespace) -> int:
     from akbench import workload as workload_mod
     from akbench.executor import pipeline
 
-    if not args.mock:
-        print("akb run: 真实 adapter 未实现（M1 上靶）；当前仅支持 --mock",
+    if args.mock and args.host_sim:
+        print("akb run: --mock 与 --host-sim 互斥，只能选一个执行器", file=sys.stderr)
+        return 1
+    if args.overlap and not args.host_sim:
+        print("akb run: --overlap 仅在 --host-sim 下可用", file=sys.stderr)
+        return 1
+    if args.trace and not args.host_sim:
+        print("akb run: --trace 仅在 --host-sim 下可用", file=sys.stderr)
+        return 1
+    if not args.mock and not args.host_sim:
+        print("akb run: 真实 adapter 未实现（M1 上靶）；当前支持 --mock / --host-sim",
               file=sys.stderr)
         return NOT_IMPLEMENTED_EXIT
+    adapter = None
+    if args.host_sim:
+        from akbench.executor.host_sim import HostSimAdapter, HostSimParams
+
+        trace_dir = args.out_dir if args.trace else None
+        adapter = HostSimAdapter(
+            HostSimParams(overlap_enabled=args.overlap), trace_dir=trace_dir)
     try:
         workload = workload_mod.load_workload(args.workload, root=args.root)
         metadata = plan_mod.load_json(args.metadata)
         kernels = plan_mod.load_json(args.kernels)
         result = pipeline.run_evaluation(args.file, workload, metadata, kernels,
+                                         adapter=adapter,
                                          out_dir=args.out_dir,
                                          plan_label=str(args.file))
     except (workload_mod.WorkloadError, pipeline.PipelineError,
