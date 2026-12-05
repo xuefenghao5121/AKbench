@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +61,14 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     _add_backend_args(sref)
     srep = ssub.add_parser("report", help="打印结果包的人读报告")
     srep.add_argument("result", type=Path)
+    tune = sub.add_parser("tune", help="调度调优层：外部调度器子进程多轮迭代（akb-scheduler/0.1）")
+    tune.add_argument("id", help="graph 类 benchmark id")
+    tune.add_argument("--scheduler", required=True, help="调度器命令（stdin 请求 / stdout plan）")
+    tune.add_argument("--rounds", type=int, default=2)
+    tune.add_argument("--timeout", type=float, default=120.0, help="单轮调度器超时秒数")
+    tune.add_argument("-o", "--out", type=Path, default=None, help="轮次归档目录")
+    _add_backend_args(tune)
+
     scmp = ssub.add_parser("compare", help="回归对比：两个结果的套件分与逐 benchmark ratio")
     scmp.add_argument("baseline", type=Path)
     scmp.add_argument("candidate", type=Path)
@@ -233,10 +242,49 @@ def cmd_suite(args: argparse.Namespace) -> int:
     return 0 if result["valid"] else EXIT_FAIL
 
 
+def cmd_tune(args: argparse.Namespace) -> int:
+    from akbench.framework import tuning
+    from akbench.framework.machine import load_machine
+    from akbench.framework.registry import registry
+
+    try:
+        machine = load_machine(args.machine)
+        backend = _backend(args, machine)
+        plugin = registry().plugin(args.id)
+        out = args.out or Path("results") / f"tune-{args.id}-{time.strftime('%Y%m%d-%H%M%S')}"
+        summary = tuning.run_tuning(plugin, backend, machine, args.scheduler,
+                                    rounds=args.rounds, timeout_s=args.timeout, out_dir=out)
+    except (*_errors(), tuning.TuningError) as exc:
+        print(f"tune error: {exc}", file=sys.stderr)
+        return EXIT_FAIL
+    print(f"benchmark   : {args.id}  machine={machine.id}  backend={backend.name}")
+    print(f"scheduler   : {args.scheduler}")
+    for r in summary["rounds"]:
+        head = (f"round {r['round']}     : {r['verdict']:8s} "
+                f"decision {r['decision_latency_ms']:.1f} ms (bench 外部计时)")
+        print(head)
+        if r["verdict"] != "accepted":
+            for err in r["errors"][:3]:
+                print(f"  - {err}")
+            continue
+        for c in r["cases"]:
+            print(f"  {c['case_id']:12s} TPOT {c['tpot_ms']:.3f} ms  vs "
+                  f"{r['reference_baseline']} {c['baseline_tpot_ms']:.3f} ms  "
+                  f"speedup {c['speedup_vs_reference_baseline']:.3f}x")
+        print(f"  SAP {r['sap']}  PlanScore {r['plan_score']}  D {r['delay_penalty']}")
+    print(f"best round  : {summary['best_round']}")
+    print(f"archive     : {summary['out_dir']}/summary.json")
+    accepted = any(r["verdict"] == "accepted" for r in summary["rounds"])
+    return 0 if accepted else EXIT_FAIL
+
+
 def _ratios(result: dict[str, Any]) -> dict[str, float | None]:
     out: dict[str, float | None] = {"<suite base>": result["scores"]["base"]}
     for entry in result["benchmarks"]:
-        out[entry["id"]] = (entry.get("base") or {}).get("ratio")
+        base = entry.get("base") or {}
+        out[entry["id"]] = base.get("ratio")
+        for case in (base.get("run") or {}).get("cases") or []:
+            out[f"{entry['id']}/{case['case_id']}"] = case["median"]
     return out
 
 
@@ -253,7 +301,7 @@ def _compare(args: argparse.Namespace) -> int:
             print(f"{key:32s} {x!s:>10} -> {y!s:>10}  {status}")
             continue
         rel = abs(y - x) / abs(x) if x else abs(y - x)
-        status = "ok" if rel <= args.tolerance else "REGRESSION" if y < x else "CHANGED"
+        status = "ok" if rel <= args.tolerance else "CHANGED"
         failed |= status != "ok"
         print(f"{key:32s} {x:10.6f} -> {y:10.6f}  Δ={rel:.2e}  {status}")
     print("compare     : " + ("FAIL" if failed else "PASS"))

@@ -66,7 +66,7 @@ class Machine:
             "title": self.title,
             "provenance": self.provenance,
             "placeholder": self.placeholder,
-            "metadata": str(self.metadata_path),
+            "metadata": paths.relative(self.metadata_path),
             "sim": self.sim.as_dict(),
         }
 

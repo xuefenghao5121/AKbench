@@ -23,6 +23,7 @@ SUBCOMMANDS: dict[str, tuple[str, str | None]] = {
     "run": ("评测调度方案（支持 --host-sim / --mock）", None),
     "bench": ("单个 benchmark：列表 / 详情 / 运行", None),
     "suite": ("套件：运行出分 / 参考值 / 报告 / 回归对比", None),
+    "tune": ("调度调优层：外部调度器多轮迭代", None),
 }
 
 

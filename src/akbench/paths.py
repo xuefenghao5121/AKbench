@@ -13,6 +13,14 @@ def repo_root() -> Path:
     return Path(env).resolve() if env else SOURCE_ROOT
 
 
+def relative(path: str | Path) -> str:
+    """仓库内路径写成相对仓库根，便于结果包跨机器比较；仓库外原样返回。"""
+    try:
+        return str(Path(path).resolve().relative_to(repo_root()))
+    except ValueError:
+        return str(path)
+
+
 def resolve(ref: str | Path, base_dir: Path | None = None) -> Path:
     """'./x' 或 '../x' 相对 base_dir；绝对路径原样；其余相对仓库根。"""
     text = str(ref)

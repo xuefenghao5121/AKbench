@@ -199,7 +199,7 @@ def run_suite(suite: SuiteSpec, backend: Backend, machine: Machine, *,
                 ratios = scorecard.case_ratios(spec.primary_metric, ref_cases, run.medians())
                 ratio = scorecard.geomean(ratios.values())
             entry[label] = {"run": payload, "case_ratios": ratios, "ratio": ratio,
-                            "config_file": str(source) if source else None}
+                            "config_file": paths.relative(source) if source else None}
             configs[f"{bench_id}.{label}"] = config
         entries.append(entry)
 
@@ -220,7 +220,8 @@ def run_suite(suite: SuiteSpec, backend: Backend, machine: Machine, *,
                   "definition_sha256": sha256_file(suite.path)},
         "machine": dict(machine.summary(), metadata_sha256=sha256_file(machine.metadata_path)),
         "backend": backend.describe(),
-        "reference": {"path": _rel(suite.reference), "sha256": sha256_file(suite.reference),
+        "reference": {"path": paths.relative(suite.reference),
+                      "sha256": sha256_file(suite.reference),
                       "machine": ref.get("machine"), "provenance": ref.get("provenance"),
                       "placeholder": ref.get("placeholder", True)},
         "akbench": {"version": __version__, "git_commit": git_commit()},
@@ -235,13 +236,6 @@ def run_suite(suite: SuiteSpec, backend: Backend, machine: Machine, *,
         "reasons": reasons,
         "_configs": configs,
     }
-
-
-def _rel(path: Path) -> str:
-    try:
-        return str(Path(path).resolve().relative_to(paths.repo_root()))
-    except ValueError:
-        return str(path)
 
 
 __all__ = [

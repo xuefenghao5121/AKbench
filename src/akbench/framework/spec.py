@@ -127,7 +127,7 @@ class BenchmarkSpec:
                                "better": self.primary_metric.better},
             "model": self.model,
             "backends": self.backends,
-            "root": str(self.root),
+            "root": paths.relative(self.root),
         }
 
 

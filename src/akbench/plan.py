@@ -208,6 +208,10 @@ def _check_r4(plan, workload, kernels, errors):
         kinds = lock[kid].get("kinds")
         if node is not None and kinds and node.kind not in kinds:
             errors.append(f"[R4] {item['op_id']}: kernel {kid} 不适用于 {node.kind}")
+        device = lock[kid].get("device")
+        if device and device != item.get("device"):
+            errors.append(f"[R4] {item['op_id']}: kernel {kid} 属于 {device}，"
+                          f"不能放在 {item.get('device')}")
 
 
 def _check_r5(plan, workload, errors):
