@@ -1,0 +1,1472 @@
+{
+ "schema_version": "0.1.0",
+ "workload": "qwen4-dense",
+ "stage": "decode",
+ "placement": [
+  {
+   "op_id": "attn_0",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_0",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_1",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_1",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_2",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_2",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_3",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_3",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_4",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_4",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_5",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_5",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_6",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_6",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_7",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_7",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_8",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_8",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_9",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_9",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_10",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_10",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_11",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_11",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_12",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_12",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_13",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_13",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_14",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_14",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_15",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_15",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_16",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_16",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_17",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_17",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_18",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_18",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_19",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_19",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_20",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_20",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_21",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_21",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_22",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_22",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_23",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_23",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_mlp_w4"
+  },
+  {
+   "op_id": "attn_24",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_24",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa0-cores0-15"
+  },
+  {
+   "op_id": "attn_25",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_25",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa1-cores16-31"
+  },
+  {
+   "op_id": "attn_26",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_26",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa2-cores32-47"
+  },
+  {
+   "op_id": "attn_27",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_27",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa3-cores48-63"
+  },
+  {
+   "op_id": "attn_28",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_28",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa4-cores64-79"
+  },
+  {
+   "op_id": "attn_29",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_29",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa5-cores80-95"
+  },
+  {
+   "op_id": "attn_30",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_30",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa6-cores96-111"
+  },
+  {
+   "op_id": "attn_31",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_31",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa7-cores112-127"
+  },
+  {
+   "op_id": "attn_32",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_32",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa0-cores0-15"
+  },
+  {
+   "op_id": "attn_33",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_33",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa1-cores16-31"
+  },
+  {
+   "op_id": "attn_34",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_34",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa2-cores32-47"
+  },
+  {
+   "op_id": "attn_35",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_35",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa3-cores48-63"
+  },
+  {
+   "op_id": "attn_36",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_36",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa4-cores64-79"
+  },
+  {
+   "op_id": "attn_37",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_37",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa5-cores80-95"
+  },
+  {
+   "op_id": "attn_38",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_38",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa6-cores96-111"
+  },
+  {
+   "op_id": "attn_39",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_39",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa7-cores112-127"
+  },
+  {
+   "op_id": "attn_40",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_40",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa0-cores0-15"
+  },
+  {
+   "op_id": "attn_41",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_41",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa1-cores16-31"
+  },
+  {
+   "op_id": "attn_42",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_42",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa2-cores32-47"
+  },
+  {
+   "op_id": "attn_43",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_43",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa3-cores48-63"
+  },
+  {
+   "op_id": "attn_44",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_44",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa4-cores64-79"
+  },
+  {
+   "op_id": "attn_45",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_45",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa5-cores80-95"
+  },
+  {
+   "op_id": "attn_46",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_46",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa6-cores96-111"
+  },
+  {
+   "op_id": "attn_47",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_47",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa7-cores112-127"
+  },
+  {
+   "op_id": "attn_48",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_48",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa0-cores0-15"
+  },
+  {
+   "op_id": "attn_49",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_49",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa1-cores16-31"
+  },
+  {
+   "op_id": "attn_50",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_50",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa2-cores32-47"
+  },
+  {
+   "op_id": "attn_51",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_51",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa3-cores48-63"
+  },
+  {
+   "op_id": "attn_52",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_52",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa4-cores64-79"
+  },
+  {
+   "op_id": "attn_53",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_53",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa5-cores80-95"
+  },
+  {
+   "op_id": "attn_54",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_54",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa6-cores96-111"
+  },
+  {
+   "op_id": "attn_55",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_55",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa7-cores112-127"
+  },
+  {
+   "op_id": "attn_56",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_56",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa0-cores0-15"
+  },
+  {
+   "op_id": "attn_57",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_57",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa1-cores16-31"
+  },
+  {
+   "op_id": "attn_58",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_58",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa2-cores32-47"
+  },
+  {
+   "op_id": "attn_59",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_59",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa3-cores48-63"
+  },
+  {
+   "op_id": "attn_60",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_60",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa4-cores64-79"
+  },
+  {
+   "op_id": "attn_61",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_61",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa5-cores80-95"
+  },
+  {
+   "op_id": "attn_62",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_62",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa6-cores96-111"
+  },
+  {
+   "op_id": "attn_63",
+   "device": "ascend_npu",
+   "sharding": "none",
+   "kernel_id": "npu_attn_w4"
+  },
+  {
+   "op_id": "mlp_63",
+   "device": "kunpeng_cpu",
+   "sharding": "none",
+   "kernel_id": "cpu_mlp_gemv",
+   "cpu_affinity": "numa7-cores112-127"
+  }
+ ],
+ "order": {
+  "streams": [
+   {
+    "stream_id": "l0_npu",
+    "ops": [
+     "attn_0",
+     "mlp_0"
+    ]
+   },
+   {
+    "stream_id": "l1_npu",
+    "ops": [
+     "attn_1",
+     "mlp_1"
+    ]
+   },
+   {
+    "stream_id": "l2_npu",
+    "ops": [
+     "attn_2",
+     "mlp_2"
+    ]
+   },
+   {
+    "stream_id": "l3_npu",
+    "ops": [
+     "attn_3",
+     "mlp_3"
+    ]
+   },
+   {
+    "stream_id": "l4_npu",
+    "ops": [
+     "attn_4",
+     "mlp_4"
+    ]
+   },
+   {
+    "stream_id": "l5_npu",
+    "ops": [
+     "attn_5",
+     "mlp_5"
+    ]
+   },
+   {
+    "stream_id": "l6_npu",
+    "ops": [
+     "attn_6",
+     "mlp_6"
+    ]
+   },
+   {
+    "stream_id": "l7_npu",
+    "ops": [
+     "attn_7",
+     "mlp_7"
+    ]
+   },
+   {
+    "stream_id": "l8_npu",
+    "ops": [
+     "attn_8",
+     "mlp_8"
+    ]
+   },
+   {
+    "stream_id": "l9_npu",
+    "ops": [
+     "attn_9",
+     "mlp_9"
+    ]
+   },
+   {
+    "stream_id": "l10_npu",
+    "ops": [
+     "attn_10",
+     "mlp_10"
+    ]
+   },
+   {
+    "stream_id": "l11_npu",
+    "ops": [
+     "attn_11",
+     "mlp_11"
+    ]
+   },
+   {
+    "stream_id": "l12_npu",
+    "ops": [
+     "attn_12",
+     "mlp_12"
+    ]
+   },
+   {
+    "stream_id": "l13_npu",
+    "ops": [
+     "attn_13",
+     "mlp_13"
+    ]
+   },
+   {
+    "stream_id": "l14_npu",
+    "ops": [
+     "attn_14",
+     "mlp_14"
+    ]
+   },
+   {
+    "stream_id": "l15_npu",
+    "ops": [
+     "attn_15",
+     "mlp_15"
+    ]
+   },
+   {
+    "stream_id": "l16_npu",
+    "ops": [
+     "attn_16",
+     "mlp_16"
+    ]
+   },
+   {
+    "stream_id": "l17_npu",
+    "ops": [
+     "attn_17",
+     "mlp_17"
+    ]
+   },
+   {
+    "stream_id": "l18_npu",
+    "ops": [
+     "attn_18",
+     "mlp_18"
+    ]
+   },
+   {
+    "stream_id": "l19_npu",
+    "ops": [
+     "attn_19",
+     "mlp_19"
+    ]
+   },
+   {
+    "stream_id": "l20_npu",
+    "ops": [
+     "attn_20",
+     "mlp_20"
+    ]
+   },
+   {
+    "stream_id": "l21_npu",
+    "ops": [
+     "attn_21",
+     "mlp_21"
+    ]
+   },
+   {
+    "stream_id": "l22_npu",
+    "ops": [
+     "attn_22",
+     "mlp_22"
+    ]
+   },
+   {
+    "stream_id": "l23_npu",
+    "ops": [
+     "attn_23",
+     "mlp_23"
+    ]
+   },
+   {
+    "stream_id": "l24_npu",
+    "ops": [
+     "attn_24"
+    ]
+   },
+   {
+    "stream_id": "l24_cpu",
+    "ops": [
+     "mlp_24"
+    ]
+   },
+   {
+    "stream_id": "l25_npu",
+    "ops": [
+     "attn_25"
+    ]
+   },
+   {
+    "stream_id": "l25_cpu",
+    "ops": [
+     "mlp_25"
+    ]
+   },
+   {
+    "stream_id": "l26_npu",
+    "ops": [
+     "attn_26"
+    ]
+   },
+   {
+    "stream_id": "l26_cpu",
+    "ops": [
+     "mlp_26"
+    ]
+   },
+   {
+    "stream_id": "l27_npu",
+    "ops": [
+     "attn_27"
+    ]
+   },
+   {
+    "stream_id": "l27_cpu",
+    "ops": [
+     "mlp_27"
+    ]
+   },
+   {
+    "stream_id": "l28_npu",
+    "ops": [
+     "attn_28"
+    ]
+   },
+   {
+    "stream_id": "l28_cpu",
+    "ops": [
+     "mlp_28"
+    ]
+   },
+   {
+    "stream_id": "l29_npu",
+    "ops": [
+     "attn_29"
+    ]
+   },
+   {
+    "stream_id": "l29_cpu",
+    "ops": [
+     "mlp_29"
+    ]
+   },
+   {
+    "stream_id": "l30_npu",
+    "ops": [
+     "attn_30"
+    ]
+   },
+   {
+    "stream_id": "l30_cpu",
+    "ops": [
+     "mlp_30"
+    ]
+   },
+   {
+    "stream_id": "l31_npu",
+    "ops": [
+     "attn_31"
+    ]
+   },
+   {
+    "stream_id": "l31_cpu",
+    "ops": [
+     "mlp_31"
+    ]
+   },
+   {
+    "stream_id": "l32_npu",
+    "ops": [
+     "attn_32"
+    ]
+   },
+   {
+    "stream_id": "l32_cpu",
+    "ops": [
+     "mlp_32"
+    ]
+   },
+   {
+    "stream_id": "l33_npu",
+    "ops": [
+     "attn_33"
+    ]
+   },
+   {
+    "stream_id": "l33_cpu",
+    "ops": [
+     "mlp_33"
+    ]
+   },
+   {
+    "stream_id": "l34_npu",
+    "ops": [
+     "attn_34"
+    ]
+   },
+   {
+    "stream_id": "l34_cpu",
+    "ops": [
+     "mlp_34"
+    ]
+   },
+   {
+    "stream_id": "l35_npu",
+    "ops": [
+     "attn_35"
+    ]
+   },
+   {
+    "stream_id": "l35_cpu",
+    "ops": [
+     "mlp_35"
+    ]
+   },
+   {
+    "stream_id": "l36_npu",
+    "ops": [
+     "attn_36"
+    ]
+   },
+   {
+    "stream_id": "l36_cpu",
+    "ops": [
+     "mlp_36"
+    ]
+   },
+   {
+    "stream_id": "l37_npu",
+    "ops": [
+     "attn_37"
+    ]
+   },
+   {
+    "stream_id": "l37_cpu",
+    "ops": [
+     "mlp_37"
+    ]
+   },
+   {
+    "stream_id": "l38_npu",
+    "ops": [
+     "attn_38"
+    ]
+   },
+   {
+    "stream_id": "l38_cpu",
+    "ops": [
+     "mlp_38"
+    ]
+   },
+   {
+    "stream_id": "l39_npu",
+    "ops": [
+     "attn_39"
+    ]
+   },
+   {
+    "stream_id": "l39_cpu",
+    "ops": [
+     "mlp_39"
+    ]
+   },
+   {
+    "stream_id": "l40_npu",
+    "ops": [
+     "attn_40"
+    ]
+   },
+   {
+    "stream_id": "l40_cpu",
+    "ops": [
+     "mlp_40"
+    ]
+   },
+   {
+    "stream_id": "l41_npu",
+    "ops": [
+     "attn_41"
+    ]
+   },
+   {
+    "stream_id": "l41_cpu",
+    "ops": [
+     "mlp_41"
+    ]
+   },
+   {
+    "stream_id": "l42_npu",
+    "ops": [
+     "attn_42"
+    ]
+   },
+   {
+    "stream_id": "l42_cpu",
+    "ops": [
+     "mlp_42"
+    ]
+   },
+   {
+    "stream_id": "l43_npu",
+    "ops": [
+     "attn_43"
+    ]
+   },
+   {
+    "stream_id": "l43_cpu",
+    "ops": [
+     "mlp_43"
+    ]
+   },
+   {
+    "stream_id": "l44_npu",
+    "ops": [
+     "attn_44"
+    ]
+   },
+   {
+    "stream_id": "l44_cpu",
+    "ops": [
+     "mlp_44"
+    ]
+   },
+   {
+    "stream_id": "l45_npu",
+    "ops": [
+     "attn_45"
+    ]
+   },
+   {
+    "stream_id": "l45_cpu",
+    "ops": [
+     "mlp_45"
+    ]
+   },
+   {
+    "stream_id": "l46_npu",
+    "ops": [
+     "attn_46"
+    ]
+   },
+   {
+    "stream_id": "l46_cpu",
+    "ops": [
+     "mlp_46"
+    ]
+   },
+   {
+    "stream_id": "l47_npu",
+    "ops": [
+     "attn_47"
+    ]
+   },
+   {
+    "stream_id": "l47_cpu",
+    "ops": [
+     "mlp_47"
+    ]
+   },
+   {
+    "stream_id": "l48_npu",
+    "ops": [
+     "attn_48"
+    ]
+   },
+   {
+    "stream_id": "l48_cpu",
+    "ops": [
+     "mlp_48"
+    ]
+   },
+   {
+    "stream_id": "l49_npu",
+    "ops": [
+     "attn_49"
+    ]
+   },
+   {
+    "stream_id": "l49_cpu",
+    "ops": [
+     "mlp_49"
+    ]
+   },
+   {
+    "stream_id": "l50_npu",
+    "ops": [
+     "attn_50"
+    ]
+   },
+   {
+    "stream_id": "l50_cpu",
+    "ops": [
+     "mlp_50"
+    ]
+   },
+   {
+    "stream_id": "l51_npu",
+    "ops": [
+     "attn_51"
+    ]
+   },
+   {
+    "stream_id": "l51_cpu",
+    "ops": [
+     "mlp_51"
+    ]
+   },
+   {
+    "stream_id": "l52_npu",
+    "ops": [
+     "attn_52"
+    ]
+   },
+   {
+    "stream_id": "l52_cpu",
+    "ops": [
+     "mlp_52"
+    ]
+   },
+   {
+    "stream_id": "l53_npu",
+    "ops": [
+     "attn_53"
+    ]
+   },
+   {
+    "stream_id": "l53_cpu",
+    "ops": [
+     "mlp_53"
+    ]
+   },
+   {
+    "stream_id": "l54_npu",
+    "ops": [
+     "attn_54"
+    ]
+   },
+   {
+    "stream_id": "l54_cpu",
+    "ops": [
+     "mlp_54"
+    ]
+   },
+   {
+    "stream_id": "l55_npu",
+    "ops": [
+     "attn_55"
+    ]
+   },
+   {
+    "stream_id": "l55_cpu",
+    "ops": [
+     "mlp_55"
+    ]
+   },
+   {
+    "stream_id": "l56_npu",
+    "ops": [
+     "attn_56"
+    ]
+   },
+   {
+    "stream_id": "l56_cpu",
+    "ops": [
+     "mlp_56"
+    ]
+   },
+   {
+    "stream_id": "l57_npu",
+    "ops": [
+     "attn_57"
+    ]
+   },
+   {
+    "stream_id": "l57_cpu",
+    "ops": [
+     "mlp_57"
+    ]
+   },
+   {
+    "stream_id": "l58_npu",
+    "ops": [
+     "attn_58"
+    ]
+   },
+   {
+    "stream_id": "l58_cpu",
+    "ops": [
+     "mlp_58"
+    ]
+   },
+   {
+    "stream_id": "l59_npu",
+    "ops": [
+     "attn_59"
+    ]
+   },
+   {
+    "stream_id": "l59_cpu",
+    "ops": [
+     "mlp_59"
+    ]
+   },
+   {
+    "stream_id": "l60_npu",
+    "ops": [
+     "attn_60"
+    ]
+   },
+   {
+    "stream_id": "l60_cpu",
+    "ops": [
+     "mlp_60"
+    ]
+   },
+   {
+    "stream_id": "l61_npu",
+    "ops": [
+     "attn_61"
+    ]
+   },
+   {
+    "stream_id": "l61_cpu",
+    "ops": [
+     "mlp_61"
+    ]
+   },
+   {
+    "stream_id": "l62_npu",
+    "ops": [
+     "attn_62"
+    ]
+   },
+   {
+    "stream_id": "l62_cpu",
+    "ops": [
+     "mlp_62"
+    ]
+   },
+   {
+    "stream_id": "l63_npu",
+    "ops": [
+     "attn_63"
+    ]
+   },
+   {
+    "stream_id": "l63_cpu",
+    "ops": [
+     "mlp_63"
+    ]
+   }
+  ],
+  "overlap_hints": []
+ },
+ "scheduler_meta": {
+  "decision_latency_ms": null,
+  "far_focus_steps": null
+ }
+}

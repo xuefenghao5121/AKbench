@@ -29,7 +29,12 @@ correctness: >-
   实际输出校验通过（correctness.ok）。
 calibration:
   dimension: tpot_ms
-  fit_plans: [pd, af, pd_linear]
+  fit: [pd, af, pd_linear]
+  holdout:
+    - ./calibration/af_like.json
+    - ./calibration/pd_like.json
+    - ./calibration/cold50.json
+    - ./calibration/cold80.json
 measurement: >-
   vLLM-ascend 单卡 decode：按方案把专家放到 NPU/CPU，预热 1 次后逐 case 采样 ≥3 次完整解码步
   （不计预填充；batch>1 仍按步计时），回传每次 TPOT 毫秒与输出校验结果。

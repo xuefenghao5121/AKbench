@@ -25,5 +25,6 @@ plan_rules: [R0, R1, R2, R3, R4, R5]
 correctness: 方案过 schema 与 R0–R5；measured 后端要求测量命令回报输出校验通过。
 calibration:
   dimension: tpot_ms
-  fit_plans: [capacity_fill, mlp_offload, attn_offload]
+  fit: [capacity_fill, mlp_offload, attn_offload]
+  holdout: [./calibration/mlp_tail16.json, ./calibration/mlp_tail40.json]
 measurement: vLLM-ascend 单卡 dense decode，口径同 deepseek-v4.1-flash-decode。

@@ -82,7 +82,12 @@ class GraphBenchmark(BenchmarkPlugin):
             raise BenchmarkError(f"{self.spec.id} 基线 {name} 生成失败：{exc}") from exc
 
     def default_config(self, machine: Machine) -> dict[str, Any]:
-        name = str(self.spec.raw["base_plan"])
+        return self.named_config(str(self.spec.raw["base_plan"]), machine)
+
+    def named_config(self, name: str, machine: Machine) -> dict[str, Any]:
+        if name not in self.baselines.names:
+            raise BenchmarkError(f"{self.spec.id} 没有名为 {name!r} 的基线；可选 "
+                                 f"{self.baselines.names}")
         return {"plan": self.baseline_plan(name, machine), "source": f"baseline:{name}"}
 
     def load_config(self, path: Path, machine: Machine) -> dict[str, Any]:

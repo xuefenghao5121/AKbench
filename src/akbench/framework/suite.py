@@ -83,6 +83,14 @@ def build_reference(suite: SuiteSpec, backend: Backend, machine: Machine,
                          repeats_for(backend, bench_id, suite, repeats))
         if not run.correctness.ok:
             raise SuiteError(f"{bench_id} 参考运行正确性未通过：{run.correctness.basis}")
+        if run.tier == "measured":
+            checks = scorecard.run_checks(run.as_dict(),
+                                          min_repeats_measured=suite.min_repeats_measured,
+                                          cv_gate=suite.cv_gate)
+            unstable = checks["invalid"] + checks["estimate"]
+            if unstable:
+                raise SuiteError(f"{bench_id} 参考运行不满足重复次数/CV 门，不能作为参考值："
+                                 + "；".join(unstable[:3]))
         tiers.append(run.tier)
         benches[bench_id] = {
             "version": plugin.spec.version,

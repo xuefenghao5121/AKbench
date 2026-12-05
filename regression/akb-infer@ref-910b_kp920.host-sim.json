@@ -1,6 +1,6 @@
 {
  "format": "akb-result/1.0",
- "created_utc": "2026-12-05T13:18:36Z",
+ "created_utc": "2026-12-05T13:26:32Z",
  "suite": {
   "id": "akb-infer",
   "version": "1.0",
@@ -36,14 +36,14 @@
  },
  "reference": {
   "path": "reference/akb-infer.json",
-  "sha256": "0b2e2041019144c766d3556cf9016058e33f64d1856c198e31690fca074c4afc",
+  "sha256": "12a1dbc32f84dc264b52a9debdcc7915e3d2af3dcef2e2018d864cc02c942399",
   "machine": "ref-910b_kp920",
   "provenance": "simulated",
   "placeholder": true
  },
  "akbench": {
   "version": "0.1.0",
-  "git_commit": "4cfbd3ac5aefc93a35e43061c4d0ca8fb4467daf"
+  "git_commit": "258ef2655d735b1451b7385d8f723870aef244a7"
  },
  "fingerprint": null,
  "rules": {
@@ -57,7 +57,7 @@
    "kind": "graph",
    "domain": "B",
    "phase": "decode",
-   "definition_sha256": "9ed6f61e9515cbc5479b1f26e3d32d5653ef2aa5e661dbe644b7b6d296f93c39",
+   "definition_sha256": "f605eecd5b4ced480897f3b787c7cdaffd10f9f97cfb0c0bece800f3fdf401a4",
    "model": {
     "name": "deepseek-v4.1-flash",
     "provenance": "constructed",
@@ -207,7 +207,7 @@
    "kind": "graph",
    "domain": "B",
    "phase": "decode",
-   "definition_sha256": "a06900e118b799334bd05dc7553cc56e7478ad4739d9516ec22380f32003e62c",
+   "definition_sha256": "0b74ecacbef758f7aa48b4c11a1a3a8f180e4421875ac678aef3aea127363e2f",
    "model": {
     "name": "qwen4-32b",
     "provenance": "constructed",

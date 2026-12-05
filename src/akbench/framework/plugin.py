@@ -120,6 +120,10 @@ class BenchmarkPlugin:
         """把 peak 配置文件读成 config；默认当作 JSON/YAML 旋钮表。"""
         raise NotImplementedError
 
+    def named_config(self, name: str, machine: Machine) -> dict[str, Any]:
+        """按名字取插件自带的配置（基线 / 预设），供校准拟合集等引用。"""
+        raise BenchmarkError(f"{self.spec.id} 没有名为 {name!r} 的配置")
+
     def validate_config(self, config: dict[str, Any], machine: Machine) -> list[str]:
         return []
 
@@ -140,3 +144,8 @@ class BenchmarkPlugin:
         ok, reason = backend.available()
         if not ok:
             raise BenchmarkError(f"后端 {backend.name} 不可用：{reason}")
+        record = (getattr(backend, "calibrations", None) or {}).get(self.spec.id)
+        if record is not None:
+            from akbench.framework.calibration import check_record
+
+            check_record(record, self)

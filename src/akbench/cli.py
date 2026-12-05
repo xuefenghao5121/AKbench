@@ -24,6 +24,7 @@ SUBCOMMANDS: dict[str, tuple[str, str | None]] = {
     "bench": ("单个 benchmark：列表 / 详情 / 运行", None),
     "suite": ("套件：运行出分 / 参考值 / 报告 / 回归对比", None),
     "tune": ("调度调优层：外部调度器多轮迭代", None),
+    "calibrate": ("校准：真机样本采集 / 拟合 host-sim 系数并判定校准门", None),
 }
 
 
@@ -39,6 +40,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="metadata 参考文件（hw-*.json），漂移返回退出码 1",
     )
+    doctor.add_argument("--backfill", type=Path, default=None,
+                        help="用本机指纹回填该 metadata 文件（需配合 --out）")
+    doctor.add_argument("--out", type=Path, default=None, help="--backfill 的输出文件")
 
     workload = sub.add_parser("workload", help=SUBCOMMANDS["workload"][0])
     workload.add_argument("workload_command", choices=["show", "validate"], nargs="?",
@@ -101,6 +105,25 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     from akbench import doctor
 
     report = doctor.collect()
+    if args.backfill is not None:
+        if args.out is None:
+            print("doctor error: --backfill 需要 --out", file=sys.stderr)
+            return 1
+        metadata = doctor.load_reference(args.backfill)
+        updated, changes = doctor.backfill(report, metadata)
+        schema_path = args.backfill.parent / "schema.json"
+        if schema_path.exists():
+            import jsonschema
+
+            jsonschema.validate(updated, json.loads(schema_path.read_text(encoding="utf-8")))
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(updated, ensure_ascii=False, indent=2) + "\n",
+                            encoding="utf-8")
+        print(f"backfill    : {args.backfill} -> {args.out}（{len(changes)} 处变更）")
+        for c in changes:
+            print(f"  {c['field']:28s} {c['old']!r} -> {c['new']!r}")
+        print(f"provenance  : {updated['provenance']}")
+        return 0
     if args.reference is not None:
         reference = doctor.load_reference(args.reference)
         report["comparison"] = doctor.compare(report, reference)

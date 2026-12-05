@@ -69,6 +69,18 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:
     tune.add_argument("-o", "--out", type=Path, default=None, help="轮次归档目录")
     _add_backend_args(tune)
 
+    cal = sub.add_parser("calibrate", help="校准：真机样本采集 / 拟合 host-sim 系数")
+    csub = cal.add_subparsers(dest="calibrate_command", metavar="<action>")
+    cmeas = csub.add_parser("measure", help="在目标机上跑拟合集 + 留出集，写样本文件")
+    cmeas.add_argument("id")
+    cmeas.add_argument("-o", "--output", type=Path, required=True)
+    _add_backend_args(cmeas, default="external-cmd")
+    cimp = csub.add_parser("import", help="样本文件 → 校准文件（拟合 k，判定校准门）")
+    cimp.add_argument("samples", type=Path)
+    cimp.add_argument("--benchmark", default=None, help="默认取样本文件中的 benchmark")
+    cimp.add_argument("--machine", default=None, help="默认取样本文件中的 machine")
+    cimp.add_argument("-o", "--output", type=Path, required=True)
+
     scmp = ssub.add_parser("compare", help="回归对比：两个结果的套件分与逐 benchmark ratio")
     scmp.add_argument("baseline", type=Path)
     scmp.add_argument("candidate", type=Path)
@@ -276,6 +288,54 @@ def cmd_tune(args: argparse.Namespace) -> int:
     print(f"archive     : {summary['out_dir']}/summary.json")
     accepted = any(r["verdict"] == "accepted" for r in summary["rounds"])
     return 0 if accepted else EXIT_FAIL
+
+
+def cmd_calibrate(args: argparse.Namespace) -> int:
+    from akbench.framework import calibration
+    from akbench.framework.machine import load_machine
+    from akbench.framework.registry import registry
+
+    if args.calibrate_command not in ("measure", "import"):
+        print("用法：akb calibrate measure|import ...", file=sys.stderr)
+        return EXIT_FAIL
+    try:
+        if args.calibrate_command == "measure":
+            machine = load_machine(args.machine)
+            plugin = registry().plugin(args.id)
+            doc = calibration.measure(plugin, _backend(args, machine), machine,
+                                      repeats=args.repeats or 3)
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(calibration.dumps(doc), encoding="utf-8")
+            configs = sorted({r["config"] for r in doc["records"]})
+            print(f"samples     : {args.output}（{len(doc['records'])} 条，配置 {len(configs)} 个，"
+                  f"machine={machine.id}, backend={doc['backend']}）")
+            return 0
+        samples = json.loads(args.samples.read_text(encoding="utf-8"))
+        bench_id = args.benchmark or samples.get("benchmark")
+        machine = load_machine(args.machine or samples.get("machine") or DEFAULT_MACHINE)
+        plugin = registry().plugin(bench_id)
+        record = calibration.fit(plugin, machine, samples, samples_path=args.samples)
+    except (*_errors(), calibration.CalibrationError) as exc:
+        print(f"calibrate error: {exc}", file=sys.stderr)
+        return EXIT_FAIL
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(calibration.dumps(record), encoding="utf-8")
+    hold = record["holdout"]
+    rho = record["spearman"]["mean"]
+    print(f"benchmark   : {record['benchmark']}  machine={record['machine']}  "
+          f"dimension={record['dimension']}")
+    print(f"scale k     : {record['scale']:.4f}（拟合集 {record['fit']['points']} 点："
+          f"{', '.join(record['fit']['configs'])}）")
+    print(f"holdout     : {hold['points']} 点  MAPE = "
+          + (f"{hold['mape']:.2%}" if hold["mape"] is not None else "—")
+          + f"（门限 ≤ {record['gate_thresholds']['mape_max']:.0%}）")
+    print("spearman    : " + (f"{rho:.3f}" if rho is not None else "—")
+          + f"（门限 ≥ {record['gate_thresholds']['spearman_min']}，按 case 平均）")
+    print(f"gate        : {record['gate']}")
+    for reason in record["gate_reasons"]:
+        print(f"  - {reason}")
+    print(f"calibration : {args.output}")
+    return 0 if record["gate"] == "passed" else EXIT_FAIL
 
 
 def _ratios(result: dict[str, Any]) -> dict[str, float | None]:

@@ -6,14 +6,14 @@
  "placeholder": true,
  "provenance": "simulated",
  "backend": "host-sim",
- "created_utc": "2026-12-05T13:16:41Z",
+ "created_utc": "2026-12-05T13:26:31Z",
  "akbench_version": "0.1.0",
- "git_commit": "4cfbd3ac5aefc93a35e43061c4d0ca8fb4467daf",
+ "git_commit": "258ef2655d735b1451b7385d8f723870aef244a7",
  "note": "参考值由仿真生成，只用于开发期比值演示，不是正式参考机实测",
  "benchmarks": {
   "deepseek-v4.1-flash-decode": {
    "version": "1.0.0",
-   "definition_sha256": "9ed6f61e9515cbc5479b1f26e3d32d5653ef2aa5e661dbe644b7b6d296f93c39",
+   "definition_sha256": "f605eecd5b4ced480897f3b787c7cdaffd10f9f97cfb0c0bece800f3fdf401a4",
    "metric": "tpot_ms",
    "unit": "ms",
    "tier": "simulated",
@@ -32,7 +32,7 @@
   },
   "qwen4-dense-decode": {
    "version": "1.0.0",
-   "definition_sha256": "a06900e118b799334bd05dc7553cc56e7478ad4739d9516ec22380f32003e62c",
+   "definition_sha256": "0b74ecacbef758f7aa48b4c11a1a3a8f180e4421875ac678aef3aea127363e2f",
    "metric": "tpot_ms",
    "unit": "ms",
    "tier": "simulated",
