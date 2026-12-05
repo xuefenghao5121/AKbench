@@ -68,7 +68,7 @@ def activation_spec(hidden_size: int, batch: int, producer: str | None = None) -
 
 def kv_spec(hidden_size: int, seq_len: int, batch: int,
             producer: str | None = None) -> TensorSpec:
-    """attention 的 K+V（fp16），字节口径与 mock 的 kv_bytes 一致。"""
+    """kv_cache 算子读的 K+V（fp16），字节口径与 mock 的 kv_bytes 一致。"""
     return TensorSpec(shape=(2, batch, seq_len, hidden_size), dtype="fp16",
                       bytes=4 * hidden_size * seq_len * batch, producer=producer)
 

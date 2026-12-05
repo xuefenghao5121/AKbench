@@ -39,9 +39,9 @@ def build(variant: str, workload) -> dict:
         elif variant == "af_like":
             cpu = node.kind in ("expert", "shared_expert")
         elif variant == "cold50":
-            cpu = node.kind == "expert" and node.expert is not None and node.expert < experts // 2
+            cpu = node.kind == "expert" and node.index is not None and node.index < experts // 2
         elif variant == "cold80":
-            cpu = node.kind == "expert" and node.expert is not None and node.expert < (experts * 4) // 5
+            cpu = node.kind == "expert" and node.index is not None and node.index < (experts * 4) // 5
         else:
             raise ValueError(variant)
         device = "kunpeng_cpu" if cpu else "ascend_npu"
@@ -94,7 +94,7 @@ def main() -> None:
 
     # 1) 语法错误：stage 非法
     p = copy.deepcopy(plans["pd_like"])
-    p["stage"] = "prefill"
+    p["stage"] = "warmup"
     (INVALID / "syntax_error.json").write_text(
         json.dumps(p, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 

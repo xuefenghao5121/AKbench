@@ -60,7 +60,8 @@ def build_parser() -> argparse.ArgumentParser:
     baseline = sub.add_parser("baseline", help=SUBCOMMANDS["baseline"][0])
     baseline_sub = baseline.add_subparsers(dest="baseline_command", metavar="<action>")
     bgen = baseline_sub.add_parser("gen", help="生成基线方案 JSON（写出前自动过 R1–R5 校验）")
-    bgen.add_argument("name", choices=["pd", "af", "pd_linear"], help="基线名")
+    bgen.add_argument("name",
+                      help="基线名（由声明该 workload 的 benchmark 提供，如 pd / af / pd_linear）")
     bgen.add_argument("--workload", default="moe-offload")
     bgen.add_argument("-o", "--output", type=Path, default=None,
                       help="输出文件（缺省时方案 JSON 打到 stdout）")
@@ -166,21 +167,24 @@ def _cmd_plan(args: argparse.Namespace) -> int:
 
 
 def _cmd_baseline(args: argparse.Namespace) -> int:
-    from akbench import baselines
     from akbench import plan as plan_mod
     from akbench import workload as workload_mod
+    from akbench.executor import pipeline
+    from akbench.framework.planning import PlanBuildError
 
     try:
         workload = workload_mod.load_workload(args.workload, root=args.root)
         metadata = plan_mod.load_json(args.metadata)
         kernels = plan_mod.load_json(args.kernels)
-        generated = baselines.generate(args.name, workload, metadata)
-    except (workload_mod.WorkloadError, baselines.BaselineError,
+        baseline_set = pipeline.baselines_for(workload)
+        generated = baseline_set.generate(args.name, workload, metadata)
+    except (workload_mod.WorkloadError, PlanBuildError, pipeline.PipelineError,
             OSError, json.JSONDecodeError) as exc:
         print(f"baseline error: {exc}", file=sys.stderr)
         return 1
     # T4.4：生成器输出必须过 I3 校验器，不过即生成器 bug，拒绝写出。
-    report = plan_mod.validate_plan(generated, workload, metadata, kernels)
+    report = plan_mod.validate_plan(generated, workload, metadata, kernels,
+                                    rules=baseline_set.rules)
     if not report.ok:
         print(plan_mod.format_report(report))
         return 1

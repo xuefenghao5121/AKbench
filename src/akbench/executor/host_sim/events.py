@@ -85,7 +85,7 @@ def build_timeline(ops: RuntimeOps, case: dict, params: HostSimParams,
         slot = slots.setdefault(key, _Slot(op.layer, op.device))
         bw, tops = side_const[op.device]
         nbytes = op.bytes_per_activation + io_bytes
-        if op.kind == "attention":
+        if op.kv_cache:
             nbytes += kv_bytes
         nbytes *= op.activation_frequency
         flops = op.flops_per_activation * op.activation_frequency * batch

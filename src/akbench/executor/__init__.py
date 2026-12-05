@@ -33,6 +33,7 @@ class OpCommand:
     activation_frequency: float
     bytes_per_activation: int
     flops_per_activation: int
+    kv_cache: bool = False
 
 
 @dataclass

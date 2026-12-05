@@ -1,13 +1,15 @@
 """调度方案两级校验（workplan I3）。
 
-语法：JSON Schema + 字段路径错误。
-语义：R1 容量 / R2 亲和 / R3 依赖顺序 / R4 kernel 清单 / R5 完整性。
+语法：通用核心 JSON Schema + benchmark 扩展段（extensions.<id>）的插件 schema。
+语义：R0 一致性 / R1 容量 / R2 亲和 / R3 依赖顺序 / R4 kernel 清单 / R5 完整性；
+规则是可组合的注册表，benchmark 通过 plan_rules 选用，插件可 register_rule 扩充。
 """
 
 from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -225,22 +227,77 @@ def _check_r5(plan, workload, errors):
         errors.append(f"[R5] placement 含 {len(extra)} 个 DAG 外算子（如 {extra[:3]}）")
 
 
-def validate_plan(plan: dict[str, Any], workload: workload_mod.Workload,
-                  metadata: dict[str, Any], kernels: dict[str, Any],
-                  schema: dict[str, Any] | None = None) -> ValidationReport:
-    report = ValidationReport()
-    report.syntax_errors = validate_syntax(plan, schema)
-    if report.syntax_errors:
-        return report
+def _check_r0(plan, workload, errors):
     if plan.get("workload") != workload.name:
-        report.semantic_errors.append(
+        errors.append(
             f"[R0] plan.workload={plan.get('workload')!r} 与 workload {workload.name!r} 不一致"
         )
-    _check_r1(plan, workload, metadata, report.semantic_errors)
-    _check_r2(plan, metadata, report.semantic_errors)
-    _check_r3(plan, workload, report.semantic_errors)
-    _check_r4(plan, workload, kernels, report.semantic_errors)
-    _check_r5(plan, workload, report.semantic_errors)
+    expected_stage = workload.config.get("stage")
+    if expected_stage and plan.get("stage") != expected_stage:
+        errors.append(f"[R0] plan.stage={plan.get('stage')!r} 与 workload stage "
+                      f"{expected_stage!r} 不一致")
+
+
+@dataclass(frozen=True)
+class RuleContext:
+    workload: workload_mod.Workload
+    metadata: dict[str, Any]
+    kernels: dict[str, Any]
+
+
+Rule = Callable[[dict[str, Any], RuleContext, list[str]], None]
+
+#: 可组合语义规则表：benchmark 的 plan_rules 按名字选用；插件可 register_rule 扩充
+RULES: dict[str, Rule] = {
+    "R0": lambda plan, ctx, errors: _check_r0(plan, ctx.workload, errors),
+    "R1": lambda plan, ctx, errors: _check_r1(plan, ctx.workload, ctx.metadata, errors),
+    "R2": lambda plan, ctx, errors: _check_r2(plan, ctx.metadata, errors),
+    "R3": lambda plan, ctx, errors: _check_r3(plan, ctx.workload, errors),
+    "R4": lambda plan, ctx, errors: _check_r4(plan, ctx.workload, ctx.kernels, errors),
+    "R5": lambda plan, ctx, errors: _check_r5(plan, ctx.workload, errors),
+}
+DEFAULT_RULES = ("R0", "R1", "R2", "R3", "R4", "R5")
+
+
+def register_rule(name: str, rule: Rule) -> None:
+    if name in RULES:
+        raise ValueError(f"规则 {name} 已存在")
+    RULES[name] = rule
+
+
+def validate_extension(plan: dict[str, Any], key: str | None,
+                       schema: dict[str, Any] | None) -> list[str]:
+    """校验 plan.extensions.<key>；未声明扩展 schema 的 benchmark 不允许出现扩展段。"""
+    extensions = plan.get("extensions") or {}
+    errors = []
+    for name in extensions:
+        if name != key or schema is None:
+            errors.append(f"extensions.{name}: 本 benchmark 未声明该扩展段")
+    if key and schema is not None and key in extensions:
+        validator = jsonschema.Draft7Validator(schema)
+        for err in sorted(validator.iter_errors(extensions[key]),
+                          key=lambda e: list(e.absolute_path)):
+            errors.append(f"extensions.{key}.{_path(err)}: {err.message}")
+    return errors
+
+
+def validate_plan(plan: dict[str, Any], workload: workload_mod.Workload,
+                  metadata: dict[str, Any], kernels: dict[str, Any],
+                  schema: dict[str, Any] | None = None,
+                  rules: tuple[str, ...] | list[str] = DEFAULT_RULES,
+                  extension_key: str | None = None,
+                  extension_schema: dict[str, Any] | None = None) -> ValidationReport:
+    report = ValidationReport()
+    report.syntax_errors = validate_syntax(plan, schema)
+    report.syntax_errors.extend(validate_extension(plan, extension_key, extension_schema))
+    if report.syntax_errors:
+        return report
+    unknown = [r for r in rules if r not in RULES]
+    if unknown:
+        raise ValueError(f"未知校验规则 {unknown}；可选 {sorted(RULES)}")
+    ctx = RuleContext(workload=workload, metadata=metadata, kernels=kernels)
+    for name in rules:
+        RULES[name](plan, ctx, report.semantic_errors)
     if workload.warnings:
         report.warnings.extend(workload.warnings)
     # 大规模 DAG 上一条错误可能重复上千次；保留足够定位的头部，避免报告被刷屏。

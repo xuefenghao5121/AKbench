@@ -49,7 +49,7 @@ def test_tensor_spec_bytes_match_mock_conventions() -> None:
     assert act.bytes == 256  # 2 × hidden × batch（mock io_bytes 的一半）
     kv = T.kv_spec(64, 8, 1)
     assert kv.bytes == 4 * 64 * 8  # 与 mock kv_bytes 同口径
-    node = DagNode(id="x", kind="expert", layer=0, expert=0, weight_params=100,
+    node = DagNode(id="x", kind="expert", layer=0, index=0, weight_params=100,
                    weight_bytes=50, compute_flops=200, memory_bytes=50,
                    memory_bound=True, activation_frequency=1.0)
     assert T.weight_spec(node).bytes == 50

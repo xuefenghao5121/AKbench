@@ -1,38 +1,82 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "akbench/plan/0.1.0",
-  "title": "a+k-bench 调度方案 v0（MoE offload / decode）",
+  "title": "a+k-bench 调度方案 v0：通用核心（placement / order / sharding）+ benchmark 扩展段",
   "type": "object",
-  "required": ["schema_version", "workload", "stage", "placement", "order"],
+  "required": [
+    "schema_version",
+    "workload",
+    "stage",
+    "placement",
+    "order"
+  ],
   "additionalProperties": false,
   "properties": {
-    "schema_version": {"const": "0.1.0"},
-    "workload": {"type": "string", "minLength": 1},
-    "stage": {"enum": ["decode"]},
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "workload": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stage": {
+      "enum": [
+        "decode",
+        "prefill",
+        "mixed",
+        "train"
+      ],
+      "description": "方案适用的阶段；benchmark 可在扩展规则里收紧"
+    },
     "placement": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["op_id", "device", "sharding"],
+        "required": [
+          "op_id",
+          "device",
+          "sharding"
+        ],
         "additionalProperties": false,
         "properties": {
-          "op_id": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
-          "device": {"enum": ["ascend_npu", "kunpeng_cpu"]},
-          "sharding": {"enum": ["none", "column_wise", "row_wise"]},
-          "kernel_id": {"type": "string", "minLength": 1},
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "device": {
+            "enum": [
+              "ascend_npu",
+              "kunpeng_cpu"
+            ]
+          },
+          "sharding": {
+            "enum": [
+              "none",
+              "column_wise",
+              "row_wise"
+            ]
+          },
+          "kernel_id": {
+            "type": "string",
+            "minLength": 1
+          },
           "cpu_affinity": {
             "type": "string",
             "pattern": "^numa[0-9]+-cores[0-9]+-[0-9]+$",
             "description": "仅 kunpeng_cpu 使用：numaN-coresA-B"
           },
-          "note": {"type": "string"}
+          "note": {
+            "type": "string"
+          }
         }
       }
     },
     "order": {
       "type": "object",
-      "required": ["streams"],
+      "required": [
+        "streams"
+      ],
       "additionalProperties": false,
       "properties": {
         "streams": {
@@ -40,11 +84,23 @@
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["stream_id", "ops"],
+            "required": [
+              "stream_id",
+              "ops"
+            ],
             "additionalProperties": false,
             "properties": {
-              "stream_id": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
-              "ops": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+              "stream_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+$"
+              },
+              "ops": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              }
             }
           }
         },
@@ -52,12 +108,26 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["producer", "consumer", "type"],
+            "required": [
+              "producer",
+              "consumer",
+              "type"
+            ],
             "additionalProperties": false,
             "properties": {
-              "producer": {"type": "string"},
-              "consumer": {"type": "string"},
-              "type": {"enum": ["callback", "copy", "event"]}
+              "producer": {
+                "type": "string"
+              },
+              "consumer": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "callback",
+                  "copy",
+                  "event"
+                ]
+              }
             }
           }
         }
@@ -67,9 +137,30 @@
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "decision_latency_ms": {"type": ["number", "null"], "minimum": 0},
-        "far_focus_steps": {"type": ["integer", "null"], "minimum": 0},
-        "note": {"type": "string"}
+        "decision_latency_ms": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "far_focus_steps": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "description": "benchmark 扩展段：键为 benchmark id，值由该 benchmark 的 plan_extension_schema 校验",
+      "additionalProperties": {
+        "type": "object"
       }
     }
   }

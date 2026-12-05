@@ -46,7 +46,7 @@ def hot_expert_ids(workload: Workload, metadata: dict[str, Any]) -> set[str]:
     for exps in experts_by_layer.values():
         acc = 0
         for e in sorted(exps, key=lambda n: (-(n.activation_frequency or 0.0),
-                                              n.expert if n.expert is not None else 0, n.id)):
+                                              n.index if n.index is not None else 0, n.id)):
             if acc + e.weight_bytes <= per_layer:
                 acc += e.weight_bytes
                 hot.add(e.id)

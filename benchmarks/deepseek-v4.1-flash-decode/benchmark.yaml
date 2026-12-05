@@ -1,0 +1,35 @@
+schema_version: "1.0"
+id: deepseek-v4.1-flash-decode
+version: "1.0.0"
+title: DeepSeek V4.1 Flash MoE decode（专家 offload）
+domain: B
+phase: decode
+kind: graph
+model:
+  name: deepseek-v4.1-flash
+  provenance: constructed
+  note: >-
+    规模沿用 workloads/moe-offload 的 V4-Flash 构造值（52 层 × 192 专家，激活 8，hidden 6144，
+    w4a16 约 137 GiB）。V4.1 Flash 实际规模待用户确认后替换并升版本。
+primary_metric:
+  name: tpot_ms
+  unit: ms
+  better: lower
+backends:
+  simulated: [host-sim, mock]
+  measured: [vllm-ascend, external-cmd]
+workload: workloads/moe-offload
+kernels: kernels/frozen.lock.json
+baselines: "akbench.plugins.moe:BASELINES"
+base_plan: pd_linear
+reference_baseline: pd_linear
+plan_rules: [R0, R1, R2, R3, R4, R5]
+correctness: >-
+  方案过 schema 与 R0–R5；声明 golden 的 case 输出在容差内。measured 后端还要求测量命令回报
+  实际输出校验通过（correctness.ok）。
+calibration:
+  dimension: tpot_ms
+  fit_plans: [pd, af, pd_linear]
+measurement: >-
+  vLLM-ascend 单卡 decode：按方案把专家放到 NPU/CPU，预热 1 次后逐 case 采样 ≥3 次完整解码步
+  （不计预填充；batch>1 仍按步计时），回传每次 TPOT 毫秒与输出校验结果。
