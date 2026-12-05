@@ -1,0 +1,7 @@
+schema_version: "0.1.0"
+description: dense decode 的输入变体（与 moe-offload 同口径：每步 1 token，按步计时）。
+cases:
+  - {id: case_0001, seq_len: 128, batch: 1, seed: 20261211, golden: null, note: 短上下文}
+  - {id: case_0002, seq_len: 2048, batch: 1, seed: 20261212, golden: null, note: 长上下文}
+  - {id: case_0003, seq_len: 8192, batch: 1, seed: 20261213, golden: null, note: 长上下文压力}
+  - {id: case_0004, seq_len: 2048, batch: 8, seed: 20261214, golden: null, note: 批量吞吐}

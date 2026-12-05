@@ -21,6 +21,8 @@ SUBCOMMANDS: dict[str, tuple[str, str | None]] = {
     "plan": ("调度方案校验（语法 + 语义）", None),
     "baseline": ("静态基线方案生成（pd / af / pd_linear）", None),
     "run": ("评测调度方案（支持 --host-sim / --mock）", None),
+    "bench": ("单个 benchmark：列表 / 详情 / 运行", None),
+    "suite": ("套件：运行出分 / 参考值 / 报告 / 回归对比", None),
 }
 
 
@@ -88,10 +90,9 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("-o", "--out-dir", type=Path, default=Path("reports"),
                      help="报告输出目录（默认 ./reports）")
 
-    for name, (help_text, iteration) in SUBCOMMANDS.items():
-        if name in ("doctor", "workload", "plan", "baseline", "run"):
-            continue
-        sub.add_parser(name, help=f"{help_text}（{iteration} 实现）")
+    from akbench import cli_suite
+
+    cli_suite.add_parsers(sub)
     return parser
 
 
@@ -289,9 +290,16 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_baseline(args)
     if args.command == "run":
         return _cmd_run(args)
-    iteration = SUBCOMMANDS[args.command][1]
-    print(f"akb {args.command}: 未实现（占位，{iteration} 落地）", file=sys.stderr)
-    return NOT_IMPLEMENTED_EXIT
+    from akbench import cli_suite
+
+    nested = {"bench": "bench_command", "suite": "suite_command"}
+    if args.command in nested and getattr(args, nested[args.command], None) is None:
+        parser.parse_args([args.command, "--help"])
+    handler = getattr(cli_suite, f"cmd_{args.command}", None)
+    if handler is None:
+        print(f"akb {args.command}: 未实现", file=sys.stderr)
+        return NOT_IMPLEMENTED_EXIT
+    return handler(args)
 
 
 if __name__ == "__main__":

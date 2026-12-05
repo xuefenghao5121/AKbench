@@ -36,6 +36,20 @@
       "kinds": ["expert", "shared_expert"],
       "notes": "鲲鹏 SVE GEMV 类专家计算；实现与版本候选，编译验证留上靶（规则 8c）"
     },
+    "npu_mlp_w4": {
+      "source": "runtime-builtin",
+      "version": "tentative",
+      "quantization": "w4a16",
+      "kinds": ["mlp"],
+      "notes": "dense FFN（gate/up/down）GEMV 类，w4a16；qwen4-dense-decode 使用，候选未裁决"
+    },
+    "cpu_mlp_gemv": {
+      "source": "akbench-cpu",
+      "version": "tentative",
+      "quantization": "w4a16",
+      "kinds": ["mlp"],
+      "notes": "鲲鹏 SVE GEMV 类 dense FFN；实现与版本候选，编译验证留上靶"
+    },
     "cpu_attn": {
       "source": "akbench-cpu",
       "version": "tentative",

@@ -44,8 +44,12 @@ def numa_ranges(metadata: dict[str, Any]) -> dict[int, tuple[int, int]]:
 
 
 def build_layer_plan(workload: Workload, metadata: dict[str, Any], device_of: DeviceOf,
-                     kernel_for: KernelFor, stage: str = "decode") -> dict[str, Any]:
-    """按放置策略把 workload DAG 实例化为一份方案 JSON。"""
+                     kernel_for: KernelFor, stage: str = "decode",
+                     stream_order: tuple[str, str] = (NPU, CPU)) -> dict[str, Any]:
+    """按放置策略把 workload DAG 实例化为一份方案 JSON。
+
+    每层按 stream_order 各开一条设备流；层内依赖若从 CPU 流指向 NPU 流，传 (CPU, NPU)。
+    """
     ranges = numa_ranges(metadata)
     numa_keys = sorted(ranges)
     device_map = {nid: device_of(node) for nid, node in workload.dag.nodes.items()}
@@ -70,7 +74,8 @@ def build_layer_plan(workload: Workload, metadata: dict[str, Any], device_of: De
         by_layer.setdefault(layer_key(node), []).append(nid)
     streams = []
     for layer in sorted(by_layer):
-        for dev, tag in ((NPU, "npu"), (CPU, "cpu")):
+        for dev in stream_order:
+            tag = "npu" if dev == NPU else "cpu"
             ops = [nid for nid in by_layer[layer] if device_map[nid] == dev]
             if ops:
                 streams.append({"stream_id": f"l{layer}_{tag}", "ops": ops})
