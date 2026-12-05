@@ -30,6 +30,14 @@ a+k-bench 评的是 **调度决策**：提交物是一份声明式方案 JSON，
 
 **范围声明**：本方案只覆盖 v1.0（= task.md 的 M0–M4，主场景 MoE offload）。A 域、B1/B2/B5/B6 等长期场景见 `arch.md` 第九节映射，不在本方案内。
 
+> **v0.2 修订（套件化）**：本文描述的「调度方案评测」在套件框架中成为**调度调优层**。
+> - 它不再是主分，而是 graph 类 benchmark（如 `deepseek-v4.1-flash-decode`）的 peak 调优手段与分析工具。
+> - 主分改为 SPEC 式套件分：相对参考机的 ratio 取几何平均，区分 base/peak，结果按来源分级。
+> - 方案 schema 拆为通用核心和 `extensions.<benchmark-id>` 扩展段；R0–R5 由 benchmark 的 `plan_rules` 按需组合；三基线随 MoE 插件提供（`akbench.plugins.moe`）。
+> - §6 的 SAP 保留为调优层读数。
+>
+> 规格见 [suite-spec.md](suite-spec.md)、[run-rules.md](run-rules.md) 和 [benchmark-authoring.md](benchmark-authoring.md)。
+
 ---
 
 ## 2. 总体架构：三层框架

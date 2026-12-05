@@ -1,6 +1,6 @@
 # a+k-bench 开工计划
 
-**文档版本**：v0.3（补充仿真优先的双环收口与验收，见 §1.6）
+**文档版本**：v0.4（§2.5 增补套件化路线 S0–S6；v0.3 补充仿真优先的双环收口，见 §1.6）
 **日期**：2026-12-05
 **范围**：M0 全程细粒度拆解（7 个迭代，约 5–7 周）+ M1 粗粒度展望。里程碑与验收门以 `task.md` 为准，组件划分以 `docs/design.md` v0.1 为准。
 **审核重点**：迭代边界是否合理、验收标准是否足够硬、开放问题的裁决时点是否正确。
@@ -332,6 +332,21 @@ git tag | grep -c i.-done                            # = 7（七迭代全闭环�
 ```
 
 ---
+
+## 2.5 套件化路线 S0–S6（v0.4 增补）
+
+目标：AKbench 从单一 MoE 调度评测升级为 SPEC 式基准套件。规格见 `docs/suite-spec.md`、
+`docs/run-rules.md` 和 `docs/benchmark-authoring.md`。各阶段的验收命令如下。
+
+| 阶段 | 内容 | 验收命令 | 本 VM 可验 |
+|---|---|---|---|
+| S0 规格 | 两层计分、插件契约、来源分级、运行规则 | 文档评审 | 是 |
+| S1 插件化 | `akbench.framework`；moe-offload 迁为插件；方案 schema 核心+扩展；R0–R5 可组合 | `pytest tests/test_core_neutral.py`；原 104 项保持通过 | 是 |
+| S2 扩展性 | `qwen4-dense-decode` 不改核心；套件计分 | `akb suite run akb-infer --backend host-sim` | 是 |
+| S3 调度器与 CI | 子进程调度器协议、批量回归、CPU CI | `akb tune deepseek-v4.1-flash-decode --scheduler "python examples/schedulers/greedy_hot.py" --rounds 2`；`bash scripts/regress.sh` | 是 |
+| S4 真机校准 | vllm-ascend / external-cmd 后端、Docker、指纹回填、校准导入、参考机基线 | `akb calibrate import`、`akb doctor --backfill`；参考机 CV<5% | 软件部分是；实测部分需目标机 |
+| S5 训练与 Agentic | akb-train 仿真插件；akb-agentic 纯 CPU 运行时 | `akb suite run akb-train --backend host-sim`；`akb suite run akb-agentic --backend cpu-native` | 仿真与 x86 运行是；鲲鹏正式分需目标机 |
+| S6 发布 | 结果包、`akb audit`、复现脚本 | `bash scripts/reproduce.sh` 后 `akb audit` 输出 PASS | 是（第三方复现需外部执行） |
 
 ## 3. M1 展望（粗粒度，G0 后细化）
 
