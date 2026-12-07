@@ -21,7 +21,7 @@
 | 来源 | 最少重复次数 | 读数 | 稳定性门 |
 |------|--------------|------|----------|
 | `simulated` / `calibrated-sim` | 1（虚拟时钟确定性） | 唯一值 | 不适用 |
-| `measured` | **[机检]** 3 | 中位数 | **[机检]** 每个 case 的 CV ≤ 5% |
+| `measured` | **[机检]** 3 | 中位数 | **[机检]** 每个 case 的 CV ≤ 套件 `run_rules.cv_gate`（默认 5%） |
 
 - measured 重复次数不足，或 CV 超门：结果降为 `estimate`，并写明原因。
 - 预热：measured 后端每个 case 先跑 1 次不计时。cpu-native 由运行时内置；external-cmd 由外部

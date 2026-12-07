@@ -111,7 +111,8 @@ cases:
   - {id: case_0001, tasks: 64, records: 400, seed: 11}
 ```
 
-输出摘要与并行度无关；`golden.json` 用 `akb bench golden <id>` 生成，生成后需人工复核再提交。
+输出摘要与并行度无关；`golden.json`（`akb-golden/0.1`）用 `akb bench golden <id>` 生成，生成后需人工复核再提交。
+`timing_loops` 是定义的一部分（所有提交者相同，不是旋钮）：预热 1 轮之后，每次重复把整批任务跑这么多遍再读墙钟。
 
 ## 4. 自定义插件
 

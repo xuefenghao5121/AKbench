@@ -1,0 +1,11 @@
+{
+ "format": "akb-golden/0.1",
+ "benchmark": "agentic-rag",
+ "version": "1.0.0",
+ "note": "输出摘要与 workers 无关。生成后请人工复核再提交。",
+ "cases": {
+  "q64": "2e47d7386ffd2d73e9b4c3e030b2a6fbce371758526665d9e509a098a1c9b783",
+  "q256": "272d848fbcff7fac56f17a6604ec907ad5efdb6c8865782e7461dfec323326e3",
+  "q1024": "bd4374ce98ec9023efd7e3d21763abfc53671ac9e0fe3823b2f2e94e5e456683"
+ }
+}

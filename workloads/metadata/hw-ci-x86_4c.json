@@ -1,0 +1,36 @@
+{
+  "schema_version": "0.1.0",
+  "provenance": "partially measured — akb doctor 2026-12-07T08:46:06Z on the CI-shaped x86_64 host; no NPU and no CANN, so npu fields stay empty",
+  "cpu": {
+    "arch": "x86_64",
+    "model": "Intel(R) Xeon(R) Processor",
+    "total_cores": 4,
+    "sockets": 1,
+    "cores_per_socket": 4,
+    "threads_per_core": 1,
+    "numa_node_count": 1,
+    "numa_cpu_ranges": {
+      "node0": "0-3"
+    }
+  },
+  "npu": {
+    "count": 0,
+    "model": null
+  },
+  "software": {
+    "cann_version": null,
+    "driver_version": null,
+    "runtime": "cpu-native",
+    "runtime_version": null
+  },
+  "topology": {
+    "cpu_npu_link": null,
+    "cpu_npu_numa_affinity": null
+  },
+  "capacity": {
+    "hbm_budget_gib": null,
+    "cpu_cores_available": 4,
+    "ddr_bandwidth_gbps": null
+  },
+  "anchors": null
+}

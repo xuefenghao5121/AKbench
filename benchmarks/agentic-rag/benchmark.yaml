@@ -1,0 +1,32 @@
+schema_version: "1.0"
+id: agentic-rag
+version: "1.0.0"
+title: Agentic 检索（纯 CPU）：倒排索引上的并行检索与上下文打包
+domain: A
+phase: agentic
+kind: agentic
+task: rag
+model:
+  name: none
+  provenance: constructed
+  note: 不加载模型，也不跑向量距离。语料和查询由 seed 生成，打分是整数词频，摘要跨平台一致。
+primary_metric:
+  name: task_ms
+  unit: ms
+  better: lower
+backends:
+  measured: [cpu-native]
+knobs:
+  workers: {default: 4, min: 1, max: 512, integer: true}
+presets:
+  serial: {workers: 1}
+  wide: {workers: 8}
+timing_loops: 16
+cases:
+  - {id: q64, tasks: 64, records: 800, seed: 21, k: 8}
+  - {id: q256, tasks: 256, records: 800, seed: 22, k: 8}
+  - {id: q1024, tasks: 1024, records: 400, seed: 23, k: 4}
+correctness: 每个 case 的输出摘要等于 golden.json。索引在 fork 后由子进程共享，摘要与 workers 无关。
+measurement: >-
+  cpu-native：父进程建倒排索引，fork 进程池共享索引，预热 1 轮后并行检索并打包 top-k 上下文。
+  打分只用整数词频，避免浮点摘要在不同 CPU 上漂移。

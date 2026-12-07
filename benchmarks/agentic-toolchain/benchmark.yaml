@@ -1,0 +1,32 @@
+schema_version: "1.0"
+id: agentic-toolchain
+version: "1.0.0"
+title: Agentic 工具链（纯 CPU）：并行工具调用的编解码与聚合
+domain: A
+phase: agentic
+kind: agentic
+task: toolchain
+model:
+  name: none
+  provenance: constructed
+  note: 不加载模型。记录由 seed 决定，规模是构造的工具调用扇出，不是某个真实 agent 轨迹。
+primary_metric:
+  name: task_ms
+  unit: ms
+  better: lower
+backends:
+  measured: [cpu-native]
+knobs:
+  workers: {default: 4, min: 1, max: 512, integer: true}
+presets:
+  serial: {workers: 1}
+  wide: {workers: 8}
+timing_loops: 20
+cases:
+  - {id: fanout32, tasks: 32, records: 1200, seed: 11}
+  - {id: fanout64, tasks: 64, records: 600, seed: 12}
+  - {id: fanout128, tasks: 128, records: 300, seed: 13}
+correctness: 每个 case 的输出摘要等于 golden.json，且摘要不随 workers 变化。
+measurement: >-
+  cpu-native：fork 进程池，预热 1 轮后按 timing_loops 重复整批任务并计墙钟。
+  每个任务现场生成记录、JSON 往返、排序与分组聚合。workers 只影响耗时。
