@@ -190,6 +190,7 @@ def run_suite(suite: SuiteSpec, backend: Backend, machine: Machine, *,
             if errors:
                 invalid.append(f"{bench_id}/{label}: 配置非法：{errors[:3]}")
                 entry[label] = {"run": None, "ratio": None, "config_errors": errors[:20]}
+                configs[f"{bench_id}.{label}"] = config
                 continue
             try:
                 run = plugin.run(backend, config, machine, repeats=n, label=label)

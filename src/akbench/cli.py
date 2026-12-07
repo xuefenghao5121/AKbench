@@ -25,6 +25,7 @@ SUBCOMMANDS: dict[str, tuple[str, str | None]] = {
     "suite": ("套件：运行出分 / 参考值 / 报告 / 回归对比", None),
     "tune": ("调度调优层：外部调度器多轮迭代", None),
     "calibrate": ("校准：真机样本采集 / 拟合 host-sim 系数并判定校准门", None),
+    "audit": ("审核结果包：从样本复算 ratio，核对哈希与运行规则", None),
 }
 
 

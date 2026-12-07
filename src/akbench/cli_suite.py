@@ -28,6 +28,8 @@ def _add_backend_args(p: argparse.ArgumentParser, default: str = "host-sim") -> 
 
 
 def add_parsers(sub: argparse._SubParsersAction) -> None:
+    audit = sub.add_parser("audit", help="审核结果包：复算 ratio，核对哈希与运行规则")
+    audit.add_argument("result", type=Path, help="结果包中的 result.json")
     bench = sub.add_parser("bench", help="单个 benchmark：列表 / 详情 / 运行 / 生成 golden")
     bsub = bench.add_subparsers(dest="bench_command", metavar="<action>")
     blist = bsub.add_parser("list", help="列出注册的 benchmark")
@@ -104,6 +106,24 @@ def _errors():
 
     return (BackendError, BenchmarkError, SpecError, SuiteError, WorkloadError, OSError,
             json.JSONDecodeError, KeyError)
+
+
+def cmd_audit(args: argparse.Namespace) -> int:
+    from akbench.framework.audit import AuditFailure, audit
+
+    try:
+        report = audit(args.result)
+    except (AuditFailure, *_errors()) as exc:
+        print(f"audit FAIL: {exc}", file=sys.stderr)
+        return EXIT_FAIL
+    print(f"audit       : {report['status']}")
+    print(f"suite       : {report['suite']}  class={report['score_class']}")
+    scores = report.get("scores") or {}
+    if scores.get("base") is not None:
+        print(f"score base  : {scores['base']:.4f}")
+    for item in report["failures"][:20]:
+        print(f"  - {item}")
+    return 0 if report["status"] == "PASS" else EXIT_FAIL
 
 
 def cmd_bench(args: argparse.Namespace) -> int:

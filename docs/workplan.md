@@ -348,6 +348,10 @@ git tag | grep -c i.-done                            # = 7（七迭代全闭环�
 | S5 训练与 Agentic | akb-train 仿真插件；akb-agentic 纯 CPU 运行时 | `akb suite run akb-train --backend host-sim`；`akb suite run akb-agentic --backend cpu-native` | 仿真与 x86 运行是；鲲鹏正式分需目标机 |
 | S6 发布 | 结果包、`akb audit`、复现脚本 | `bash scripts/reproduce.sh` 后 `akb audit` 输出 PASS | 是（第三方复现需外部执行） |
 
+S0–S6 的软件部分在 0.2.0 落地，验收命令都可以在无 NPU 的机器上跑。
+没有在本环境做的部分：昇腾真机测量、Docker 镜像构建、鲲鹏上的 Agentic 正式分。
+这三件都需要目标机，规格分别在 `docs/reproduce.md` §4、`docker/` 和 `suites/akb-agentic.yaml`。
+
 ## 3. M1 展望（粗粒度，G0 后细化）
 
 | 块 | 内容 | 对应本计划的接口预留 |

@@ -64,7 +64,14 @@ plan_extension_schema: null          # 可选：plan.extensions.<id> 的 JSON Sc
 
 基线模块需要导出 `BASELINES: dict[str, Callable[[Workload, dict], dict]]`。每个函数返回一份
 方案 JSON，可借助 `akbench.framework.planning.build_layer_plan(workload, metadata, device_of,
-kernel_for)` 生成。
+kernel_for, stream_order=(NPU, CPU))` 生成。`stream_order` 是每层两条设备流的顺序。一层里的依赖
+若从 CPU 流指向 NPU 流（attention 在 CPU、mlp 留在 NPU），传 `(CPU, NPU)`，否则 R3 会拒绝。
+
+`kernels/frozen.lock.json` 的每个 kernel 带 `device`（`ascend_npu` 或 `kunpeng_cpu`）。
+R4 核对方案里的 kernel 和算子所在设备是否一致。
+
+校准用 `calibration.fit`（基线名或预设名）和 `calibration.holdout`（通常是
+`./calibration/*.yaml`，相对 benchmark 目录，算进定义哈希）。
 
 DAG 节点的通用属性：
 
