@@ -294,6 +294,8 @@ validation:
 
 规格见 `docs/suite-spec.md`、`docs/run-rules.md`、`docs/benchmark-authoring.md`。
 
+**⑦ 对客户的推理分按客户的评估逻辑出。** 客户用真实 trace 回放原生 vLLM，把 GPU 计算换成等待，用 token0 的 id 分配保住前缀命中，并把 EP、PP 和池化后的 KV 传输算进端到端时间，从而得到 TTFT 和 TPOP。A+K 推理系列按这六件事定义每个场景。被卖的硬件只出现在等待和带宽里：同一条 trace、同一套 token id、同一种拓扑，换昇腾与鲲鹏的参数，TTFT 和 TPOP 的比值就是硬件差。详见 `docs/suite-spec.md` 第 8 节。
+
 ## 九、与 task.md 的里程碑映射
 
 **原则**：v1.0 的范围、阶段划分和验收门以 `task.md` 为准，本节只说明本文档的 11 个场景分别落在哪个阶段。v1.0 之后的顺序是建议，待评审；其中每个场景启动前，需按 task.md 的形式补充各自的验收门。task.md 的 G2（区分度 ≥ 15%）不通过时，不启动任何 v1.0 后场景。

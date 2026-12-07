@@ -1,6 +1,7 @@
 # AKbench 套件规格（v1.0）
 
 > 适用范围：AKbench 从「单一 MoE 调度方案评测」升级后的 SPEC 式基准套件。
+> 对客户出具的 A+K 推理系列以第 8 节为准：真实 trace 回放上的 TTFT 与 TPOP。
 > 姊妹文档：[运行规则](run-rules.md)、[benchmark 编写指南](benchmark-authoring.md)、
 > [结果复现](reproduce.md)。
 
@@ -92,3 +93,27 @@ results/<suite>-<machine>-<ts>/result.json ──► akb audit（复算 ratio、
 - 参考文件里记录每个 benchmark 的 `definition_sha256`。不一致时 SuiteRunner 拒绝出分，
   并提示 `akb suite reference`。
 - 旧入口 `akb run / akb baseline / akb plan validate` 保留，作为调度调优层入口。
+
+## 8. 对客户的 A+K 推理系列
+
+我们卖鲲鹏和昇腾。客户决定机器的数，是他们自己的流量上的 TTFT 和 TPOP。
+A+K 推理系列的每个 benchmark 都按客户已经跑通的方法产生这两个数。
+
+一个场景固定这六件事：
+
+1. **负载**是客户的 trace。请求何时到、输入多长、输出多长、哪些请求共享前缀，都与业务一致。
+2. **运行时**是原生 vLLM。调度、组批、KV 块管理和前缀缓存按这段代码真实执行。
+3. **计算换成等待。** 等待多久由被测硬件决定：昇腾的计算和 HBM、鲲鹏的 DDR、机器之间的链路。换代硬件时复用全部场景，只改这份等待。
+4. **KV 的格式和编排**与该业务场景相同，块大小、布局和占用与线上一致。
+5. **token id 按 token0 规则分配**，前缀命中和缓存复用与业务相同，该走到的复用路径会走到。
+6. **通信算进端到端时间**：当前的 EP、PP，以及池化之后传输 KV。
+
+主指标是 TTFT 和 TPOP，越小越好。套件分仍是各场景相对参考机的比值的几何平均。
+参考机和被测机使用同一条 trace、同一套 token id、同一种 EP/PP/池化拓扑。
+
+系列按业务场景展开：一条 trace 加上一种服务拓扑（EP、PP、是否池化 KV）就是一个 benchmark。
+推理系列对客户出具的分以本节为准。第 5 节里已经能跑的 graph / analytic 条目是内部实现，
+它们的 TPOT 几何平均不代替 TTFT/TPOP。
+
+这条路径的运行时开发和校验工作量大。场景、token id 规则、拓扑和两个主指标由本仓库定义并版本化；
+执行接在原生 vLLM 上，计算实现为等待。阶段模型不用来复刻 KV 布局、前缀命中和集合通信。

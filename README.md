@@ -23,7 +23,9 @@ AKbench 比较同一个任务的不同放置方案：哪些计算放在鲲鹏 CP
 
 ## 套件
 
-三个套件分开计分。主指标越小越好，ratio 大于 1 表示比参考机好。
+对客户出具的推理分是真实 trace 上的 TTFT 和 TPOP：原生 vLLM 里把计算换成等待，KV 编排与业务一致，token0 的 id 分配保住前缀命中，EP、PP 和池化后的 KV 传输算进端到端时间。同一条 trace 下只换鲲鹏和昇腾的等待与带宽，比值就是硬件差。定义见 `docs/suite-spec.md` 第 8 节。
+
+下面三条命令是仓库里已经能跑的内部套件。主指标越小越好，ratio 大于 1 表示比参考机好。
 
 ```bash
 akb suite run akb-infer --backend host-sim          # 推理：两张调度图 + 两个阶段模型
