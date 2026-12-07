@@ -1,0 +1,89 @@
+{
+ "format": "akb-reference/1.0",
+ "suite": "akb-infer",
+ "suite_version": "1.1",
+ "machine": "ref-910b_kp920",
+ "placeholder": true,
+ "provenance": "simulated",
+ "backend": "host-sim",
+ "created_utc": "2026-12-07T08:49:53Z",
+ "akbench_version": "0.1.0",
+ "git_commit": "51a848de0e72b25ec38b61924955a0c94bbeb72b",
+ "note": "参考值由仿真生成，只用于开发期比值演示，不是正式参考机实测",
+ "benchmarks": {
+  "deepseek-v4.1-flash-decode": {
+   "version": "1.0.0",
+   "definition_sha256": "f605eecd5b4ced480897f3b787c7cdaffd10f9f97cfb0c0bece800f3fdf401a4",
+   "metric": "tpot_ms",
+   "unit": "ms",
+   "tier": "simulated",
+   "cases": {
+    "case_0001": 33.266039,
+    "case_0002": 34.492873,
+    "case_0003": 39.400209,
+    "case_0004": 39.648783
+   },
+   "cv": {
+    "case_0001": 0.0,
+    "case_0002": 0.0,
+    "case_0003": 0.0,
+    "case_0004": 0.0
+   }
+  },
+  "qwen4-dense-decode": {
+   "version": "1.0.0",
+   "definition_sha256": "0b74ecacbef758f7aa48b4c11a1a3a8f180e4421875ac678aef3aea127363e2f",
+   "metric": "tpot_ms",
+   "unit": "ms",
+   "tier": "simulated",
+   "cases": {
+    "case_0001": 36.916429,
+    "case_0002": 43.207885,
+    "case_0003": 63.340544,
+    "case_0004": 90.229965
+   },
+   "cv": {
+    "case_0001": 0.0,
+    "case_0002": 0.0,
+    "case_0003": 0.0,
+    "case_0004": 0.0
+   }
+  },
+  "kv-offload-longctx": {
+   "version": "1.0.0",
+   "definition_sha256": "503a1ae314521a32d5a82664f3cddf864716603958b96ed493c8a1557e2a7bc8",
+   "metric": "tpot_ms",
+   "unit": "ms",
+   "tier": "simulated",
+   "cases": {
+    "ctx32k_b4": 130.899346,
+    "ctx128k_b2": 194.717368,
+    "ctx256k_b1": 194.635448,
+    "ctx256k_b2": 437.091551
+   },
+   "cv": {
+    "ctx32k_b4": 0.0,
+    "ctx128k_b2": 0.0,
+    "ctx256k_b1": 0.0,
+    "ctx256k_b2": 0.0
+   }
+  },
+  "prefill-mixed": {
+   "version": "1.0.0",
+   "definition_sha256": "2c079aa7e03bfd3fa5d9b91e9e7f0b9527b07a7851200eda19b4951f67174ebb",
+   "metric": "request_latency_ms",
+   "unit": "ms",
+   "tier": "simulated",
+   "cases": {
+    "chat": 34335.677527,
+    "rag": 81807.955907,
+    "batch_gen": 108625.304008
+   },
+   "cv": {
+    "chat": 0.0,
+    "rag": 0.0,
+    "batch_gen": 0.0
+   }
+  }
+ }
+}

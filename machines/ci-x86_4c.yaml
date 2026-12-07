@@ -1,0 +1,16 @@
+id: ci-x86_4c
+title: CI / 开发机占位（4 核 x86_64，无 NPU）
+provenance: measured
+placeholder: true
+note: >-
+  CPU 指纹来自 akb doctor（2026-12-07，4 核 x86_64）。没有昇腾设备，sim 常数是占位，
+  不能当作 Domain B 的仿真机器。akb-agentic 已提交的参考值在这台机器形态上用 cpu-native 实测，
+  参考文件因此是 placeholder，不能成为正式结果。
+metadata: workloads/metadata/hw-ci-x86_4c.json
+sim:
+  npu_hbm_bw_gbps: 1.0
+  npu_compute_tops: 1.0
+  cpu_ddr_bw_gbps: 1.0
+  cpu_compute_tops: 1.0
+  link_bw_gbps: 1.0
+  link_latency_us: 1.0

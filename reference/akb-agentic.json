@@ -1,0 +1,49 @@
+{
+ "format": "akb-reference/1.0",
+ "suite": "akb-agentic",
+ "suite_version": "1.0",
+ "machine": "ci-x86_4c",
+ "placeholder": true,
+ "provenance": "measured",
+ "backend": "cpu-native",
+ "created_utc": "2026-12-07T08:51:14Z",
+ "akbench_version": "0.1.0",
+ "git_commit": "51a848de0e72b25ec38b61924955a0c94bbeb72b",
+ "note": "参考机实测",
+ "benchmarks": {
+  "agentic-toolchain": {
+   "version": "1.0.0",
+   "definition_sha256": "a48331ac99e4db7c9883d117c8a2abaddf1ff164f5ce03989d49c723a9c4552d",
+   "metric": "task_ms",
+   "unit": "ms",
+   "tier": "measured",
+   "cases": {
+    "fanout32": 365.307534,
+    "fanout64": 397.634238,
+    "fanout128": 373.582752
+   },
+   "cv": {
+    "fanout32": 0.06369,
+    "fanout64": 0.052685,
+    "fanout128": 0.064619
+   }
+  },
+  "agentic-rag": {
+   "version": "1.0.0",
+   "definition_sha256": "3418412376f3465e4096727e2228c352fc6057eaeb167973ee2a959ce07c583c",
+   "metric": "task_ms",
+   "unit": "ms",
+   "tier": "measured",
+   "cases": {
+    "q64": 62.953252,
+    "q256": 216.910496,
+    "q1024": 494.632184
+   },
+   "cv": {
+    "q64": 0.065356,
+    "q256": 0.013284,
+    "q1024": 0.020667
+   }
+  }
+ }
+}

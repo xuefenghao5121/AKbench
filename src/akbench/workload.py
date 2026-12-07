@@ -17,6 +17,8 @@ from typing import Any
 
 import yaml
 
+from akbench import expr as expr_mod
+
 SCHEMA_VERSION = "0.1.0"
 DEFAULT_WORKLOAD_ROOT = Path("workloads")
 
@@ -27,16 +29,19 @@ class WorkloadError(ValueError):
 
 @dataclass(frozen=True)
 class DagNode:
+    """通用算子节点：kind 是不透明字符串，语义由 benchmark 插件解释。"""
+
     id: str
     kind: str
     layer: int | None
-    expert: int | None
+    index: int | None
     weight_params: int
     weight_bytes: int
     compute_flops: int
     memory_bytes: int
     memory_bound: bool
     activation_frequency: float
+    kv_cache: bool = False
 
 
 @dataclass
@@ -157,21 +162,36 @@ def _shape(value: Any, where: str, params: dict[str, Any], **extra: Any) -> list
     return out
 
 
-def _activation(value: Any, params: dict[str, Any], expert: int | None, num_experts: int,
-                num_active: int) -> float:
-    if value == "zipf":
-        if expert is None:
-            raise WorkloadError("activation=zipf 只能用于 expert 节点")
-        s = float(params.get("expert_activation_zipf", 1.15))
-        raw = [1.0 / ((i + 1) ** s) for i in range(num_experts)]
-        total = sum(raw)
-        value = (raw[expert] / total) * num_active
-        if value > 1.0:
-            raise WorkloadError(
-                f"zipf 激活频率 {value:.3f} > 1；减小 expert_activation_zipf 或 num_active_experts")
-        return value
+def _param_number(value: Any, params: dict[str, Any], where: str) -> float:
+    raw = _fmt(value, params) if isinstance(value, str) else value
+    try:
+        return float(raw)
+    except (TypeError, ValueError) as exc:
+        raise WorkloadError(f"{where}: 必须是数字或参数占位（收到 {value!r}）") from exc
+
+
+def _activation(value: Any, params: dict[str, Any], index: int | None, where: str) -> float:
+    """[0,1] 数字，或按 repeat 下标取值的分布 {distribution: zipf, s, count, active}。"""
+    if isinstance(value, dict):
+        dist = value.get("distribution")
+        if dist != "zipf":
+            raise WorkloadError(f"{where}.activation_frequency.distribution: 只支持 zipf"
+                                f"（收到 {dist!r}）")
+        if index is None:
+            raise WorkloadError(f"{where}: 分布型 activation_frequency 只能用于 repeat 节点")
+        s = _param_number(value.get("s", 1.15), params, f"{where}.activation_frequency.s")
+        count = int(_param_number(_require(value, "count", where), params, f"{where}.count"))
+        active = _param_number(_require(value, "active", where), params, f"{where}.active")
+        if active > count:
+            raise WorkloadError(f"{where}.activation_frequency: active {active:g} > count {count}")
+        raw = [1.0 / ((i + 1) ** s) for i in range(count)]
+        v = (raw[index] / sum(raw)) * active
+        if v > 1.0:
+            raise WorkloadError(f"{where}: zipf 激活频率 {v:.3f} > 1；减小 s 或 active")
+        return v
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise WorkloadError(f"activation_frequency 必须是 [0,1] 的数字或 'zipf'（收到 {value!r}）")
+        raise WorkloadError(
+            f"{where}: activation_frequency 必须是 [0,1] 的数字或分布 mapping（收到 {value!r}）")
     v = float(value)
     if not 0.0 <= v <= 1.0:
         raise WorkloadError(f"activation_frequency 必须在 [0,1]（收到 {v}）")
@@ -179,11 +199,14 @@ def _activation(value: Any, params: dict[str, Any], expert: int | None, num_expe
 
 
 def _node_from_spec(spec: dict[str, Any], params: dict[str, Any], layer: int,
-                    expert: int | None, where: str) -> DagNode:
+                    index: int | None, where: str) -> DagNode:
     kind = str(_require(spec, "kind", where))
-    node_id = _fmt(_require(spec, "id", where), params, layer=layer, expert=expert)
+    extra: dict[str, Any] = {"layer": layer}
+    if index is not None:
+        extra[str(spec.get("repeat_as", "index"))] = index
+    node_id = _fmt(_require(spec, "id", where), params, **extra)
     shape = _shape(spec.get("weight_shape", spec.get("shape")), f"{where}.weight_shape",
-                    params, layer=layer, expert=expert)
+                    params, **extra)
     weight_params = math.prod(shape)
     weight_bits = int(params.get("weight_bits", 4))
     if weight_bits <= 0 or weight_bits > 64:
@@ -196,14 +219,17 @@ def _node_from_spec(spec: dict[str, Any], params: dict[str, Any], layer: int,
     if memory_bytes <= 0:
         raise WorkloadError(f"{where}.memory_bytes: 必须 > 0")
     activation = _activation(spec.get("activation_frequency", spec.get("activation", 0.0)),
-                             params, expert, int(params["num_experts"]),
-                             int(params["num_active_experts"]))
+                             params, index, where)
+    kv_cache = spec.get("kv_cache", False)
+    if not isinstance(kv_cache, bool):
+        raise WorkloadError(f"{where}.kv_cache: 必须是布尔值（收到 {kv_cache!r}）")
     return DagNode(
-        id=node_id, kind=kind, layer=layer, expert=expert,
+        id=node_id, kind=kind, layer=layer, index=index,
         weight_params=weight_params, weight_bytes=weight_bytes,
         compute_flops=compute_flops, memory_bytes=memory_bytes,
         memory_bound=(compute_flops / memory_bytes) < 8.0,
         activation_frequency=activation,
+        kv_cache=kv_cache,
     )
 
 
@@ -229,8 +255,8 @@ def _expanded_nodes(spec: dict[str, Any], params: dict[str, Any], where: str) ->
             repeat = raw.get("repeat")
             if repeat is not None:
                 count = _as_int(_fmt(repeat, params, layer=layer), f"{where}.nodes[{i}].repeat")
-                for expert in range(count):
-                    nodes.append(_node_from_spec(raw, params, layer, expert,
+                for index in range(count):
+                    nodes.append(_node_from_spec(raw, params, layer, index,
                                                  f"{where}.nodes[{i}]"))
             else:
                 nodes.append(_node_from_spec(raw, params, layer, None, f"{where}.nodes[{i}]"))
@@ -253,19 +279,26 @@ def _expanded_edges(spec: dict[str, Any], params: dict[str, Any], node_ids: set[
     template = _require(spec, "layer_template", where)
     raw_edges = _require(template, "edges", f"{where}.layer_template")
     num_layers = int(params["num_layers"])
-    num_experts = int(params["num_experts"])
     edges = []
     for layer in range(num_layers):
         for i, raw in enumerate(raw_edges):
             if not isinstance(raw, dict):
                 raise WorkloadError(f"{where}.edges[{i}]: 必须是 mapping")
             fanout = raw.get("fanout")
-            targets = range(num_experts) if fanout else [None]
-            for expert in targets:
-                a = _fmt(_require(raw, "from", f"{where}.edges[{i}]"), params,
-                         layer=layer, expert=expert)
-                b = _fmt(_require(raw, "to", f"{where}.edges[{i}]"), params,
-                         layer=layer, expert=expert)
+            if isinstance(fanout, bool):
+                raise WorkloadError(f"{where}.edges[{i}].fanout: 需写展开计数（如 \"{{count}}\"）"
+                                    "并用 fanout_as 指定模板变量名")
+            var = str(raw.get("fanout_as", "index"))
+            targets: list[int | None] = (
+                list(range(_as_int(_fmt(fanout, params, layer=layer),
+                                   f"{where}.edges[{i}].fanout", minimum=0)))
+                if fanout is not None else [None])
+            for index in targets:
+                extra: dict[str, Any] = {"layer": layer}
+                if index is not None:
+                    extra[var] = index
+                a = _fmt(_require(raw, "from", f"{where}.edges[{i}]"), params, **extra)
+                b = _fmt(_require(raw, "to", f"{where}.edges[{i}]"), params, **extra)
                 # layer boundary: last-layer edges to layer+1 simply do not exist
                 if a in node_ids and b in node_ids:
                     edges.append((a, b))
@@ -302,13 +335,22 @@ def load_dag(path: Path, params: dict[str, Any]) -> Dag:
         merged = dict(params)
         merged.update(spec["parameters"])
         params = merged
-    for key in ("num_layers", "num_experts", "num_active_experts", "hidden_size",
-                "moe_intermediate_size", "shared_expert_intermediate_size"):
+    required = list(spec.get("required_parameters") or [])
+    if "layer_template" in spec:
+        required.append("num_layers")
+    for key in required:
         if key not in params:
             raise WorkloadError(f"{where}.parameters: 缺 {key}")
         _as_int(params[key], f"{where}.parameters.{key}")
-    if int(params["num_active_experts"]) > int(params["num_experts"]):
-        raise WorkloadError(f"{where}.parameters: num_active_experts 不能大于 num_experts")
+    for i, raw in enumerate(spec.get("constraints") or []):
+        text = raw.get("expr") if isinstance(raw, dict) else raw
+        message = raw.get("message", text) if isinstance(raw, dict) else raw
+        try:
+            ok = expr_mod.evaluate(text, params)
+        except expr_mod.ExprError as exc:
+            raise WorkloadError(f"{where}.constraints[{i}]: {exc}") from exc
+        if not ok:
+            raise WorkloadError(f"{where}.parameters: 约束不满足：{message}")
 
     nodes_list = _expanded_nodes(spec, params, where)
     nodes: dict[str, DagNode] = {}
@@ -383,8 +425,8 @@ def format_summary(summary: dict[str, Any]) -> str:
         f"workload    : {summary['name']}",
         f"model       : {summary.get('model')} ({summary.get('provenance')})",
         f"stage/quant : {summary.get('stage')} / {summary.get('quantization')}",
-        f"layers      : {p.get('num_layers')}  experts/layer: {p.get('num_experts')}  "
-        f"active: {p.get('num_active_experts')}",
+        "parameters  : " + "  ".join(
+            f"{k}={v}" for k, v in p.items() if isinstance(v, int) and not isinstance(v, bool)),
         f"nodes/edges : {summary['nodes']} / {summary['edges']}",
         "kinds       : " + ", ".join(f"{k}={v}" for k, v in summary["kinds"].items()),
         f"weight      : {summary['total_weight_gib']:.2f} GiB (w{p.get('weight_bits', 4)})",

@@ -1,0 +1,15 @@
+id: ref-910b_kp920
+title: 参考机（占位）：单卡昇腾 910B3 + 鲲鹏 920（2P × 64 核）
+provenance: constructed
+placeholder: true
+note: >-
+  仿真常数与 metadata 均为构造值（按公开规格量级）。选定正式参考机并实测后：
+  用 akb doctor --backfill 回填 metadata，按微基准更新 sim 常数，placeholder 改 false。
+metadata: workloads/metadata/hw-910b_kp920.json
+sim:
+  npu_hbm_bw_gbps: 400.0
+  npu_compute_tops: 100.0
+  cpu_ddr_bw_gbps: 200.0
+  cpu_compute_tops: 4.0
+  link_bw_gbps: 32.0
+  link_latency_us: 10.0

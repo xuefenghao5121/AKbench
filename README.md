@@ -15,6 +15,28 @@ AKbench 比较同一个任务的不同放置方案：哪些计算放在鲲鹏 CP
 | [docs/baselines.md](docs/baselines.md) | 三静态基线放置表与放置空间声明（I4） |
 | [docs/runtime-matrix.md](docs/runtime-matrix.md) | runtime-adapter 接口契约 + 能力矩阵（I5，M1 回填） |
 | [kernels/FREEZE.md](kernels/FREEZE.md) | kernel 冻结策略与来源论证（Q3 悬置） |
+| [docs/suite-spec.md](docs/suite-spec.md) | 套件分：参考机比值、几何平均、base/peak、来源分级 |
+| [docs/run-rules.md](docs/run-rules.md) | 怎样的运行有效，怎样才能成为正式结果 |
+| [docs/benchmark-authoring.md](docs/benchmark-authoring.md) | 新增 benchmark 的插件契约 |
+| [docs/reproduce.md](docs/reproduce.md) | 复现步骤与真机测量协议 |
+| [CHANGELOG.md](CHANGELOG.md) | 0.2.0 套件框架 |
+
+## 套件
+
+对客户出具的推理分是真实 trace 上的 TTFT 和 TPOP：原生 vLLM 里把计算换成等待，KV 编排与业务一致，token0 的 id 分配保住前缀命中，EP、PP 和池化后的 KV 传输算进端到端时间。同一条 trace 下只换鲲鹏和昇腾的等待与带宽，比值就是硬件差。定义见 `docs/suite-spec.md` 第 8 节。
+
+下面三条命令是仓库里已经能跑的内部套件。主指标越小越好，ratio 大于 1 表示比参考机好。
+
+```bash
+akb suite run akb-infer --backend host-sim          # 推理：两张调度图 + 两个阶段模型
+akb suite run akb-train --backend host-sim          # 训练步与 RL 引擎切换
+akb suite run akb-agentic --backend cpu-native --machine ci-x86_4c
+bash scripts/reproduce.sh                           # 重跑仿真基线并 akb audit
+```
+
+已提交的参考值是占位：推理和训练来自仿真，Agentic 来自一台 4 核 x86 虚拟机。
+`score_class` 因此是 `estimate`，不是正式结果。新增 benchmark 只加 `benchmarks/<id>/`，
+不改核心代码，步骤见 `docs/benchmark-authoring.md`。
 
 ## 快速开始
 

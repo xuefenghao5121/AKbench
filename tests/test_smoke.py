@@ -8,7 +8,7 @@ from akbench.cli import NOT_IMPLEMENTED_EXIT, SUBCOMMANDS, main
 
 
 def test_version_exposed():
-    assert akbench.__version__ == "0.1.0"
+    assert akbench.__version__ == "0.2.0"
 
 
 def test_unimplemented_subcommands_are_placeholder():

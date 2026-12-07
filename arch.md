@@ -286,6 +286,16 @@ validation:
 
 **⑤ 跨域归因是差异化价值。** 单个场景的指标只能回答"这个场景快不快"；跨域对比才能回答"Kunpeng 作为 Host，在编排负载和调度负载之间的资源竞争如何"——例如，当 Agentic 编排（Domain A）与 NPU 下发（Domain B）**并发运行**时，CPU 核争抢如何影响下发时延。这个**混合负载场景**（A+B 同时跑）可以作为 v1.0 之后的一个高阶 recipe，但它依赖两域先各自独立跑通。
 
+**⑥ 套件化（v1.0 起）：两层计分 + 插件契约。** 参评对象升级为「鲲鹏 + 昇腾 + 软件栈」系统。
+- 主分是 SPEC 式套件分：每个 benchmark 相对参考机的 ratio，再取几何平均，区分 base 和 peak。
+- 原调度方案评测（plan.json、R1–R5、PD/AF/PD+Linear、SAP）退为可选的调优与分析层，是 graph 类 benchmark 的 peak 调优手段。
+- Domain A、B 共用同一个 benchmark 插件接口（`benchmarks/<id>/benchmark.yaml` + `akbench.framework`）、同一套来源分级（simulated / calibrated-sim / measured）和同一种结果包。执行后端仍然分离：A 域走 `cpu-native`，B 域走 host-sim 或 vllm-ascend。
+- ④ 中「新增变体只加 YAML」由插件契约在代码层兑现：analytic 类 benchmark 只写 YAML；graph 类只加 DAG 数据和可选的基线文件；核心代码不感知 expert 等算子类型。
+
+规格见 `docs/suite-spec.md`、`docs/run-rules.md`、`docs/benchmark-authoring.md`。
+
+**⑦ 对客户的推理分按客户的评估逻辑出。** 客户用真实 trace 回放原生 vLLM，把 GPU 计算换成等待，用 token0 的 id 分配保住前缀命中，并把 EP、PP 和池化后的 KV 传输算进端到端时间，从而得到 TTFT 和 TPOP。A+K 推理系列按这六件事定义每个场景。被卖的硬件只出现在等待和带宽里：同一条 trace、同一套 token id、同一种拓扑，换昇腾与鲲鹏的参数，TTFT 和 TPOP 的比值就是硬件差。详见 `docs/suite-spec.md` 第 8 节。
+
 ## 九、与 task.md 的里程碑映射
 
 **原则**：v1.0 的范围、阶段划分和验收门以 `task.md` 为准，本节只说明本文档的 11 个场景分别落在哪个阶段。v1.0 之后的顺序是建议，待评审；其中每个场景启动前，需按 task.md 的形式补充各自的验收门。task.md 的 G2（区分度 ≥ 15%）不通过时，不启动任何 v1.0 后场景。

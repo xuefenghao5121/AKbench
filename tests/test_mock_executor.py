@@ -46,6 +46,7 @@ nodes:
     kind: attention
     weight_shape: [4, "{hidden_size}", "{hidden_size}"]
     activation_frequency: 1.0
+    kv_cache: true
 {extra_node}
 edges:
   - from: attn_0

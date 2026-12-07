@@ -1,0 +1,523 @@
+{
+ "format": "akb-result/1.0",
+ "created_utc": "2026-12-07T08:53:35Z",
+ "suite": {
+  "id": "akb-train",
+  "version": "1.0",
+  "title": "AKbench 训练套件（Domain B：训练步与 RL 引擎切换）",
+  "definition_sha256": "8c73904432d7dc111dd67cc702e738b13d5d112cb483e9e066afeec1a0f9b557"
+ },
+ "machine": {
+  "id": "whatif-kp-ddr2x",
+  "title": "硬件假设：参考机的 CPU 有效 DDR 带宽翻倍（其余不变）",
+  "provenance": "constructed",
+  "placeholder": true,
+  "metadata": "workloads/metadata/hw-910b_kp920.json",
+  "sim": {
+   "npu_hbm_bw_gbps": 400.0,
+   "npu_compute_tops": 100.0,
+   "cpu_ddr_bw_gbps": 400.0,
+   "cpu_compute_tops": 4.0,
+   "link_bw_gbps": 32.0,
+   "link_latency_us": 10.0
+  },
+  "metadata_sha256": "747d90962ff9b91629ac3fd3a6c238edd1568a2329714fa7bac0b6e7c8779d23"
+ },
+ "backend": {
+  "name": "host-sim",
+  "tier": "simulated",
+  "kinds": [
+   "graph",
+   "analytic"
+  ],
+  "available": true,
+  "reason": "",
+  "calibrated_benchmarks": []
+ },
+ "reference": {
+  "path": "reference/akb-train.json",
+  "sha256": "ec53d45554552cbaadac8a0476f9e323e512c5f8d60c3c3ca39f5f698a96c3db",
+  "machine": "ref-910b_kp920",
+  "provenance": "simulated",
+  "placeholder": true
+ },
+ "akbench": {
+  "version": "0.1.0",
+  "git_commit": "51a848de0e72b25ec38b61924955a0c94bbeb72b"
+ },
+ "fingerprint": null,
+ "rules": {
+  "min_repeats_measured": 3,
+  "cv_gate": 0.05
+ },
+ "benchmarks": [
+  {
+   "id": "train-step-moe",
+   "version": "1.0.0",
+   "kind": "analytic",
+   "domain": "B",
+   "phase": "train",
+   "definition_sha256": "28f75261e7c2592bab841a11d0e913a321e31cd61d3de1a6850758e51cb695d5",
+   "model": {
+    "name": "moe-8b-a1.5b",
+    "provenance": "constructed",
+    "note": "8B 总参数 / 1.5B 激活的 MoE 构造值（32 层，hidden 4096，bf16 权重与梯度，fp32 Adam）。"
+   },
+   "peak": null,
+   "base": {
+    "run": {
+     "benchmark": "train-step-moe",
+     "version": "1.0.0",
+     "config": "base",
+     "backend": "host-sim",
+     "tier": "simulated",
+     "metric": {
+      "name": "step_time_ms",
+      "unit": "ms",
+      "better": "lower"
+     },
+     "correctness": {
+      "ok": true,
+      "basis": "knob 在范围内且全部约束成立",
+      "errors": []
+     },
+     "cases": [
+      {
+       "case_id": "tok4k",
+       "samples": [
+        958.243892
+       ],
+       "median": 958.243892,
+       "cv": 0.0,
+       "details": {
+        "knobs": {
+         "opt_cpu_fraction": 0.532501,
+         "grad_bucket_mb": 64.0
+        },
+        "phase_ms": {
+         "fwd": 122.88,
+         "bwd": 245.76,
+         "grad_offload": 267.5817,
+         "grad_tail": 2.0,
+         "cpu_adam": 298.2005,
+         "npu_adam": 261.7995,
+         "param_upload": 267.5817
+        },
+        "group_ms": {
+         "fwd": 122.88,
+         "bwd": 267.5817,
+         "grad_tail": 2.0,
+         "opt": 298.2005,
+         "param_upload": 267.5817
+        },
+        "total_ms": 958.2439
+       }
+      },
+      {
+       "case_id": "tok16k",
+       "samples": [
+        2113.645363
+       ],
+       "median": 2113.645363,
+       "cv": 0.0,
+       "details": {
+        "knobs": {
+         "opt_cpu_fraction": 0.59961,
+         "grad_bucket_mb": 64.0
+        },
+        "phase_ms": {
+         "fwd": 491.52,
+         "bwd": 983.04,
+         "grad_offload": 301.3039,
+         "grad_tail": 2.0,
+         "cpu_adam": 335.7815,
+         "npu_adam": 224.2185,
+         "param_upload": 301.3039
+        },
+        "group_ms": {
+         "fwd": 491.52,
+         "bwd": 983.04,
+         "grad_tail": 2.0,
+         "opt": 335.7815,
+         "param_upload": 301.3039
+        },
+        "total_ms": 2113.6454
+       }
+      },
+      {
+       "case_id": "tok64k",
+       "samples": [
+        6822.538035
+       ],
+       "median": 6822.538035,
+       "cv": 0.0,
+       "details": {
+        "knobs": {
+         "opt_cpu_fraction": 0.868045,
+         "grad_bucket_mb": 64.0
+        },
+        "phase_ms": {
+         "fwd": 1966.08,
+         "bwd": 3932.16,
+         "grad_offload": 436.1927,
+         "grad_tail": 2.0,
+         "cpu_adam": 486.1053,
+         "npu_adam": 73.8947,
+         "param_upload": 436.1927
+        },
+        "group_ms": {
+         "fwd": 1966.08,
+         "bwd": 3932.16,
+         "grad_tail": 2.0,
+         "opt": 486.1053,
+         "param_upload": 436.1927
+        },
+        "total_ms": 6822.538
+       }
+      }
+     ],
+     "notes": [
+      "provenance=constructed：模型规模与阶段系数是构造值，不是上靶实测",
+      "analytic 阶段模型：确定性，每 case 1 个样本"
+     ],
+     "analysis": {
+      "phases": [
+       {
+        "knobs": {
+         "opt_cpu_fraction": 0.532501,
+         "grad_bucket_mb": 64.0
+        },
+        "phase_ms": {
+         "fwd": 122.88,
+         "bwd": 245.76,
+         "grad_offload": 267.5817,
+         "grad_tail": 2.0,
+         "cpu_adam": 298.2005,
+         "npu_adam": 261.7995,
+         "param_upload": 267.5817
+        },
+        "group_ms": {
+         "fwd": 122.88,
+         "bwd": 267.5817,
+         "grad_tail": 2.0,
+         "opt": 298.2005,
+         "param_upload": 267.5817
+        },
+        "total_ms": 958.2439,
+        "case_id": "tok4k"
+       },
+       {
+        "knobs": {
+         "opt_cpu_fraction": 0.59961,
+         "grad_bucket_mb": 64.0
+        },
+        "phase_ms": {
+         "fwd": 491.52,
+         "bwd": 983.04,
+         "grad_offload": 301.3039,
+         "grad_tail": 2.0,
+         "cpu_adam": 335.7815,
+         "npu_adam": 224.2185,
+         "param_upload": 301.3039
+        },
+        "group_ms": {
+         "fwd": 491.52,
+         "bwd": 983.04,
+         "grad_tail": 2.0,
+         "opt": 335.7815,
+         "param_upload": 301.3039
+        },
+        "total_ms": 2113.6454,
+        "case_id": "tok16k"
+       },
+       {
+        "knobs": {
+         "opt_cpu_fraction": 0.868045,
+         "grad_bucket_mb": 64.0
+        },
+        "phase_ms": {
+         "fwd": 1966.08,
+         "bwd": 3932.16,
+         "grad_offload": 436.1927,
+         "grad_tail": 2.0,
+         "cpu_adam": 486.1053,
+         "npu_adam": 73.8947,
+         "param_upload": 436.1927
+        },
+        "group_ms": {
+         "fwd": 1966.08,
+         "bwd": 3932.16,
+         "grad_tail": 2.0,
+         "opt": 486.1053,
+         "param_upload": 436.1927
+        },
+        "total_ms": 6822.538,
+        "case_id": "tok64k"
+       }
+      ]
+     }
+    },
+    "case_ratios": {
+     "tok4k": 1.3111947805729323,
+     "tok16k": 1.1588636710993163,
+     "tok64k": 1.0712499241912619
+    },
+    "ratio": 1.1763325691095614,
+    "config_file": null
+   }
+  },
+  {
+   "id": "rl-rollout-switch",
+   "version": "1.0.0",
+   "kind": "analytic",
+   "domain": "B",
+   "phase": "rl",
+   "definition_sha256": "c95925abd7c4f1e58c5d4d279f1932f2c34cb15b6bb4a4d04d5425f86effe90d",
+   "model": {
+    "name": "policy-8b",
+    "provenance": "constructed",
+    "note": "8B dense 策略模型构造值（32 层，GQA 8 KV 头，bf16），训练态 = bf16 权重 + 梯度。"
+   },
+   "peak": null,
+   "base": {
+    "run": {
+     "benchmark": "rl-rollout-switch",
+     "version": "1.0.0",
+     "config": "base",
+     "backend": "host-sim",
+     "tier": "simulated",
+     "metric": {
+      "name": "iteration_ms",
+      "unit": "ms",
+      "better": "lower"
+     },
+     "correctness": {
+      "ok": true,
+      "basis": "knob 在范围内且全部约束成立",
+      "errors": []
+     },
+     "cases": [
+      {
+       "case_id": "p256_g1k",
+       "samples": [
+        571740.450437
+       ],
+       "median": 571740.450437,
+       "cv": 0.0,
+       "details": {
+        "knobs": {
+         "keep_fraction": 0.0,
+         "reshard_on_cpu": 1.0
+        },
+        "phase_ms": {
+         "switch_out": 1000.64,
+         "reshard_cpu": 80.0,
+         "reshard_npu": 0.0,
+         "reshard_xfer": 500.32,
+         "rollout": 316940.6104,
+         "switch_in": 1000.64,
+         "train": 251658.24,
+         "cpu_optimizer": 560.0
+        },
+        "group_ms": {
+         "switch_out": 1000.64,
+         "reshard": 80.0,
+         "reshard_xfer": 500.32,
+         "rollout": 316940.6104,
+         "switch_in": 1000.64,
+         "train": 251658.24,
+         "cpu_optimizer": 560.0
+        },
+        "total_ms": 571740.4504
+       }
+      },
+      {
+       "case_id": "p1k_g2k",
+       "samples": [
+        2878577.828936
+       ],
+       "median": 2878577.828936,
+       "cv": 0.0,
+       "details": {
+        "knobs": {
+         "keep_fraction": 0.0,
+         "reshard_on_cpu": 1.0
+        },
+        "phase_ms": {
+         "switch_out": 1000.64,
+         "reshard_cpu": 80.0,
+         "reshard_npu": 0.0,
+         "reshard_xfer": 500.32,
+         "rollout": 1617145.0289,
+         "switch_in": 1000.64,
+         "train": 1258291.2,
+         "cpu_optimizer": 560.0
+        },
+        "group_ms": {
+         "switch_out": 1000.64,
+         "reshard": 80.0,
+         "reshard_xfer": 500.32,
+         "rollout": 1617145.0289,
+         "switch_in": 1000.64,
+         "train": 1258291.2,
+         "cpu_optimizer": 560.0
+        },
+        "total_ms": 2878577.8289
+       }
+      },
+      {
+       "case_id": "p64_g8k",
+       "samples": [
+        2707246.63422
+       ],
+       "median": 2707246.63422,
+       "cv": 0.0,
+       "details": {
+        "knobs": {
+         "keep_fraction": 0.0,
+         "reshard_on_cpu": 1.0
+        },
+        "phase_ms": {
+         "switch_out": 1000.64,
+         "reshard_cpu": 80.0,
+         "reshard_npu": 0.0,
+         "reshard_xfer": 500.32,
+         "rollout": 2326617.6742,
+         "switch_in": 1000.64,
+         "train": 377487.36,
+         "cpu_optimizer": 560.0
+        },
+        "group_ms": {
+         "switch_out": 1000.64,
+         "reshard": 80.0,
+         "reshard_xfer": 500.32,
+         "rollout": 2326617.6742,
+         "switch_in": 1000.64,
+         "train": 377487.36,
+         "cpu_optimizer": 560.0
+        },
+        "total_ms": 2707246.6342
+       }
+      }
+     ],
+     "notes": [
+      "provenance=constructed：模型规模与阶段系数是构造值，不是上靶实测",
+      "analytic 阶段模型：确定性，每 case 1 个样本"
+     ],
+     "analysis": {
+      "phases": [
+       {
+        "knobs": {
+         "keep_fraction": 0.0,
+         "reshard_on_cpu": 1.0
+        },
+        "phase_ms": {
+         "switch_out": 1000.64,
+         "reshard_cpu": 80.0,
+         "reshard_npu": 0.0,
+         "reshard_xfer": 500.32,
+         "rollout": 316940.6104,
+         "switch_in": 1000.64,
+         "train": 251658.24,
+         "cpu_optimizer": 560.0
+        },
+        "group_ms": {
+         "switch_out": 1000.64,
+         "reshard": 80.0,
+         "reshard_xfer": 500.32,
+         "rollout": 316940.6104,
+         "switch_in": 1000.64,
+         "train": 251658.24,
+         "cpu_optimizer": 560.0
+        },
+        "total_ms": 571740.4504,
+        "case_id": "p256_g1k"
+       },
+       {
+        "knobs": {
+         "keep_fraction": 0.0,
+         "reshard_on_cpu": 1.0
+        },
+        "phase_ms": {
+         "switch_out": 1000.64,
+         "reshard_cpu": 80.0,
+         "reshard_npu": 0.0,
+         "reshard_xfer": 500.32,
+         "rollout": 1617145.0289,
+         "switch_in": 1000.64,
+         "train": 1258291.2,
+         "cpu_optimizer": 560.0
+        },
+        "group_ms": {
+         "switch_out": 1000.64,
+         "reshard": 80.0,
+         "reshard_xfer": 500.32,
+         "rollout": 1617145.0289,
+         "switch_in": 1000.64,
+         "train": 1258291.2,
+         "cpu_optimizer": 560.0
+        },
+        "total_ms": 2878577.8289,
+        "case_id": "p1k_g2k"
+       },
+       {
+        "knobs": {
+         "keep_fraction": 0.0,
+         "reshard_on_cpu": 1.0
+        },
+        "phase_ms": {
+         "switch_out": 1000.64,
+         "reshard_cpu": 80.0,
+         "reshard_npu": 0.0,
+         "reshard_xfer": 500.32,
+         "rollout": 2326617.6742,
+         "switch_in": 1000.64,
+         "train": 377487.36,
+         "cpu_optimizer": 560.0
+        },
+        "group_ms": {
+         "switch_out": 1000.64,
+         "reshard": 80.0,
+         "reshard_xfer": 500.32,
+         "rollout": 2326617.6742,
+         "switch_in": 1000.64,
+         "train": 377487.36,
+         "cpu_optimizer": 560.0
+        },
+        "total_ms": 2707246.6342,
+        "case_id": "p64_g8k"
+       }
+      ]
+     }
+    },
+    "case_ratios": {
+     "p256_g1k": 1.0011193890503824,
+     "p1k_g2k": 1.00022233201197,
+     "p64_g8k": 1.0002364025472932
+    },
+    "ratio": 1.0005259532349562,
+    "config_file": null
+   }
+  }
+ ],
+ "scores": {
+  "base": 1.0848738475185347,
+  "peak": null
+ },
+ "tier": "simulated",
+ "valid": true,
+ "invalid_reasons": [],
+ "score_class": "estimate",
+ "reasons": [
+  "结果来源等级 simulated（只有 measured 可进入正式结果）",
+  "rl-rollout-switch: 来源 simulated，不是 measured",
+  "train-step-moe: 来源 simulated，不是 measured",
+  "参考值来源 simulated，不是 measured",
+  "参考机是占位（placeholder），不是选定的正式参考机",
+  "结果缺 SUT 指纹"
+ ],
+ "configs": {
+  "rl-rollout-switch.base": "f6993be6aa9318afa65833d365ac34e783ef0155fcedb64aba26c0a3a923381a",
+  "train-step-moe.base": "f6993be6aa9318afa65833d365ac34e783ef0155fcedb64aba26c0a3a923381a"
+ }
+}

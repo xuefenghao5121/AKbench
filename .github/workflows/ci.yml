@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+    branches: [main, "cursor/**"]
+  pull_request:
+
+jobs:
+  cpu:
+    name: tests + regression (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # x86_64 开发机口径 + aarch64（与鲲鹏同架构；不是鲲鹏实测，Agentic 正式分仍需鲲鹏机）
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . ruff pytest
+      - name: lint + unit tests
+        run: bash scripts/run_tests.sh
+      - name: batch regression
+        run: bash scripts/regress.sh "$RUNNER_TEMP/akb-regress"
+      - name: reproduce + audit
+        run: bash scripts/reproduce.sh "$RUNNER_TEMP/akb-reproduce"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: akb-artifacts-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/akb-regress
+            ${{ runner.temp }}/akb-reproduce
+          if-no-files-found: ignore

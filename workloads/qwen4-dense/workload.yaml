@@ -1,0 +1,20 @@
+schema_version: "0.1.0"
+name: qwen4-dense
+model: qwen4-32b
+provenance: constructed
+stage: decode
+quantization: w4a16
+runtime: vllm-ascend
+
+# dense 对照组：规模取 32B 级 dense 构造值（64 层，hidden 5120，FFN 25600，GQA 8 个 KV 头）。
+# Qwen4 实际规模待确认；w4a16 下总权重约 15 GiB，单卡 HBM 放得下，调度收益应接近零。
+parameters:
+  num_layers: 64
+  hidden_size: 5120
+  attn_proj_size: 12288
+  ffn_intermediate_size: 25600
+  weight_bits: 4
+
+dag: dag.yaml
+cases: cases.yaml
+golden_dir: golden

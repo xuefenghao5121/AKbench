@@ -1,0 +1,24 @@
+schema_version: "0.1.0"
+provenance: constructed
+description: >-
+  dense decoder 层：attention（QKVO，GQA 投影合并为 attn_proj_size 列）→ mlp（gate/up/down）。
+  没有路由与专家；用于验证 dense 模型上调度收益接近零、归因干净。
+
+required_parameters: [hidden_size, attn_proj_size, ffn_intermediate_size]
+
+layer_template:
+  nodes:
+    - id: "attn_{layer}"
+      kind: attention
+      weight_shape: [1, "{hidden_size}", "{attn_proj_size}"]
+      activation_frequency: 1.0
+      kv_cache: true
+    - id: "mlp_{layer}"
+      kind: mlp
+      weight_shape: [3, "{hidden_size}", "{ffn_intermediate_size}"]
+      activation_frequency: 1.0
+  edges:
+    - from: "attn_{layer}"
+      to: "mlp_{layer}"
+    - from: "mlp_{layer}"
+      to: "attn_{layer+1}"

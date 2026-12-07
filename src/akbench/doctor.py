@@ -248,6 +248,53 @@ def compare(actual: dict, reference: dict) -> dict:
     return {"status": "match" if not diffs else "drift", "differences": diffs}
 
 
+_CPU_BACKFILL = ("arch", "model", "total_cores", "sockets", "cores_per_socket",
+                 "threads_per_core", "numa_node_count", "numa_cpu_ranges")
+
+
+def backfill(report: dict, metadata: dict) -> tuple[dict, list[dict]]:
+    """用本机指纹回填 metadata 参考文件，返回 (新 metadata, 变更清单)。
+
+    只覆盖指纹实测到的字段；缺失项（如无 NPU）保留原值并在 provenance 中注明。
+    HBM 预算取各卡 memory_total_mb 的最小值（GiB，向下取整）。
+    """
+    import copy
+
+    out = copy.deepcopy(metadata)
+    changes: list[dict] = []
+
+    def put(section: str, field: str, value) -> None:
+        if value in (None, {}, []):
+            return
+        block = out.setdefault(section, {})
+        if block.get(field) != value:
+            changes.append({"field": f"{section}.{field}", "old": block.get(field), "new": value})
+            block[field] = value
+
+    cpu = report.get("cpu") or {}
+    for field in _CPU_BACKFILL:
+        put("cpu", field, cpu.get(field))
+    put("capacity", "cpu_cores_available", cpu.get("total_cores"))
+    devices = report.get("devices") or []
+    if devices:
+        put("npu", "count", len(devices))
+        names = sorted({d["name"] for d in devices if d.get("name")})
+        if len(names) == 1:
+            put("npu", "model", names[0])
+        totals = [d["memory_total_mb"] for d in devices if d.get("memory_total_mb")]
+        if totals:
+            put("capacity", "hbm_budget_gib", min(totals) // 1024)
+    put("software", "cann_version", report.get("cann"))
+    put("software", "driver_version", (report.get("npu") or {}).get("driver_version"))
+
+    missing = [d for d in report.get("degraded") or []]
+    state = "measured" if not missing else "partially measured"
+    out["provenance"] = (f"{state} — akb doctor --backfill {report.get('captured_at')} "
+                         f"({report.get('host_arch')})"
+                         + (f"；未回填：{'; '.join(missing)}" if missing else ""))
+    return out, changes
+
+
 def load_reference(path: Path) -> dict:
     """加载 metadata 参考文件；同目录存在 schema.json 时先做 JSON Schema 校验。"""
     data = json.loads(path.read_text(encoding="utf-8"))

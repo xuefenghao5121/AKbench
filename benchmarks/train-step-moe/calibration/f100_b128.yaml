@@ -1,0 +1,2 @@
+opt_cpu_fraction: 1.0
+grad_bucket_mb: 128

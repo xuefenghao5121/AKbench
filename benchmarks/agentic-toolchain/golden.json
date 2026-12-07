@@ -1,0 +1,11 @@
+{
+ "format": "akb-golden/0.1",
+ "benchmark": "agentic-toolchain",
+ "version": "1.0.0",
+ "note": "输出摘要与 workers 无关。生成后请人工复核再提交。",
+ "cases": {
+  "fanout32": "31f3f9367e16a5a9096d7f5c14dce7aa47a01a06f3bfd6f78e624b8403332dfa",
+  "fanout64": "726be81e84c7cf9c1a3af6f1475f950cb4d6a41971cf843edd48329f5e18f784",
+  "fanout128": "8d27133602fc5194901099d8178acb871a83ac28df0f9ead1e171a6886371be4"
+ }
+}

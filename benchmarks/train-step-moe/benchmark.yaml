@@ -1,0 +1,71 @@
+schema_version: "1.0"
+id: train-step-moe
+version: "1.0.0"
+title: MoE 训练单步：前反向在 NPU，梯度卸载 + 优化器在鲲鹏（ZeRO-offload 类）
+domain: B
+phase: train
+kind: analytic
+model:
+  name: moe-8b-a1.5b
+  provenance: constructed
+  note: 8B 总参数 / 1.5B 激活的 MoE 构造值（32 层，hidden 4096，bf16 权重与梯度，fp32 Adam）。
+primary_metric:
+  name: step_time_ms
+  unit: ms
+  better: lower
+backends:
+  simulated: [host-sim]
+  measured: [torch-npu, external-cmd]
+variables:
+  params: 8.0e9
+  active_params: 1.5e9
+  num_layers: 32
+  hidden: 4096
+  act_factor: 2
+  opt_bytes_per_param: 12
+  weight_bytes: "2 * params"
+  grad_bytes: "2 * params"
+  opt_bytes: "opt_bytes_per_param * params"
+  act_bytes: "tokens * num_layers * hidden * 2 * act_factor"
+  free_hbm: "hbm_budget_bytes * 0.92 - weight_bytes - grad_bytes - act_bytes"
+  bucket_bytes: "grad_bucket_mb * 1.0e6"
+  offload_bytes: "grad_bytes * opt_cpu_fraction"
+knobs:
+  opt_cpu_fraction:
+    default: "1 - free_hbm / opt_bytes"
+    min: 0
+    max: 1
+  grad_bucket_mb: {default: 64, min: 4, max: 1024}
+constraints:
+  - expr: "weight_bytes + grad_bytes + act_bytes + opt_bytes * (1 - opt_cpu_fraction) <= hbm_budget_bytes"
+    message: 权重 + 梯度 + 激活 + NPU 侧优化器状态超出 HBM 预算
+phases:
+  - {name: fwd, device: npu, flops: "2 * active_params * tokens", bytes: weight_bytes}
+  - {name: bwd, device: npu, parallel: bwd, flops: "4 * active_params * tokens",
+     bytes: "2 * weight_bytes"}
+  - {name: grad_offload, device: link, parallel: bwd, bytes: offload_bytes,
+     transfers: "offload_bytes / bucket_bytes"}
+  - {name: grad_tail, device: link, bytes: "min(bucket_bytes, offload_bytes)"}
+  - {name: cpu_adam, device: cpu, parallel: opt,
+     bytes: "params * opt_cpu_fraction * (2 * opt_bytes_per_param + 4)",
+     flops: "16 * params * opt_cpu_fraction"}
+  - {name: npu_adam, device: npu, parallel: opt,
+     bytes: "params * (1 - opt_cpu_fraction) * (2 * opt_bytes_per_param + 4)"}
+  - {name: param_upload, device: link, bytes: "weight_bytes * opt_cpu_fraction",
+     transfers: "weight_bytes * opt_cpu_fraction / bucket_bytes"}
+cases:
+  - {id: tok4k, tokens: 4096}
+  - {id: tok16k, tokens: 16384}
+  - {id: tok64k, tokens: 65536}
+presets:
+  f100_b32: {opt_cpu_fraction: 1.0, grad_bucket_mb: 32}
+  f90_b128: {opt_cpu_fraction: 0.9, grad_bucket_mb: 128}
+  f100_b512: {opt_cpu_fraction: 1.0, grad_bucket_mb: 512}
+calibration:
+  dimension: step_time_ms
+  fit: [f100_b32, f90_b128, f100_b512]
+  holdout: [./calibration/f95_b64.yaml, ./calibration/f100_b128.yaml]
+correctness: knob 在范围内、HBM 约束成立；measured 后端要求测量命令回报 loss 与参考一致（correctness.ok）。
+measurement: >-
+  torch_npu + DeepSpeed/MindSpeed ZeRO-offload：按 knob 设置优化器卸载比例与梯度桶大小，
+  预热 2 步后逐 case 采样 ≥3 个完整训练步（前向 + 反向 + 优化器）耗时。

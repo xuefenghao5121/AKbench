@@ -1,0 +1,15 @@
+id: whatif-kp-ddr2x
+title: 硬件假设：参考机的 CPU 有效 DDR 带宽翻倍（其余不变）
+provenance: constructed
+placeholder: true
+note: >-
+  外环「硬件假设」示例：只改一个常数，看套件分如何响应。仿真响应不等于物理收益，
+  需按 docs/workplan.md §1.6 外环 2 在目标机上做可控对照。
+metadata: workloads/metadata/hw-910b_kp920.json
+sim:
+  npu_hbm_bw_gbps: 400.0
+  npu_compute_tops: 100.0
+  cpu_ddr_bw_gbps: 400.0
+  cpu_compute_tops: 4.0
+  link_bw_gbps: 32.0
+  link_latency_us: 10.0

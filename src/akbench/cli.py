@@ -21,6 +21,11 @@ SUBCOMMANDS: dict[str, tuple[str, str | None]] = {
     "plan": ("调度方案校验（语法 + 语义）", None),
     "baseline": ("静态基线方案生成（pd / af / pd_linear）", None),
     "run": ("评测调度方案（支持 --host-sim / --mock）", None),
+    "bench": ("单个 benchmark：列表 / 详情 / 运行", None),
+    "suite": ("套件：运行出分 / 参考值 / 报告 / 回归对比", None),
+    "tune": ("调度调优层：外部调度器多轮迭代", None),
+    "calibrate": ("校准：真机样本采集 / 拟合 host-sim 系数并判定校准门", None),
+    "audit": ("审核结果包：从样本复算 ratio，核对哈希与运行规则", None),
 }
 
 
@@ -36,6 +41,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="metadata 参考文件（hw-*.json），漂移返回退出码 1",
     )
+    doctor.add_argument("--backfill", type=Path, default=None,
+                        help="用本机指纹回填该 metadata 文件（需配合 --out）")
+    doctor.add_argument("--out", type=Path, default=None, help="--backfill 的输出文件")
 
     workload = sub.add_parser("workload", help=SUBCOMMANDS["workload"][0])
     workload.add_argument("workload_command", choices=["show", "validate"], nargs="?",
@@ -60,7 +68,8 @@ def build_parser() -> argparse.ArgumentParser:
     baseline = sub.add_parser("baseline", help=SUBCOMMANDS["baseline"][0])
     baseline_sub = baseline.add_subparsers(dest="baseline_command", metavar="<action>")
     bgen = baseline_sub.add_parser("gen", help="生成基线方案 JSON（写出前自动过 R1–R5 校验）")
-    bgen.add_argument("name", choices=["pd", "af", "pd_linear"], help="基线名")
+    bgen.add_argument("name",
+                      help="基线名（由声明该 workload 的 benchmark 提供，如 pd / af / pd_linear）")
     bgen.add_argument("--workload", default="moe-offload")
     bgen.add_argument("-o", "--output", type=Path, default=None,
                       help="输出文件（缺省时方案 JSON 打到 stdout）")
@@ -87,10 +96,9 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("-o", "--out-dir", type=Path, default=Path("reports"),
                      help="报告输出目录（默认 ./reports）")
 
-    for name, (help_text, iteration) in SUBCOMMANDS.items():
-        if name in ("doctor", "workload", "plan", "baseline", "run"):
-            continue
-        sub.add_parser(name, help=f"{help_text}（{iteration} 实现）")
+    from akbench import cli_suite
+
+    cli_suite.add_parsers(sub)
     return parser
 
 
@@ -98,6 +106,25 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     from akbench import doctor
 
     report = doctor.collect()
+    if args.backfill is not None:
+        if args.out is None:
+            print("doctor error: --backfill 需要 --out", file=sys.stderr)
+            return 1
+        metadata = doctor.load_reference(args.backfill)
+        updated, changes = doctor.backfill(report, metadata)
+        schema_path = args.backfill.parent / "schema.json"
+        if schema_path.exists():
+            import jsonschema
+
+            jsonschema.validate(updated, json.loads(schema_path.read_text(encoding="utf-8")))
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(updated, ensure_ascii=False, indent=2) + "\n",
+                            encoding="utf-8")
+        print(f"backfill    : {args.backfill} -> {args.out}（{len(changes)} 处变更）")
+        for c in changes:
+            print(f"  {c['field']:28s} {c['old']!r} -> {c['new']!r}")
+        print(f"provenance  : {updated['provenance']}")
+        return 0
     if args.reference is not None:
         reference = doctor.load_reference(args.reference)
         report["comparison"] = doctor.compare(report, reference)
@@ -166,21 +193,24 @@ def _cmd_plan(args: argparse.Namespace) -> int:
 
 
 def _cmd_baseline(args: argparse.Namespace) -> int:
-    from akbench import baselines
     from akbench import plan as plan_mod
     from akbench import workload as workload_mod
+    from akbench.executor import pipeline
+    from akbench.framework.planning import PlanBuildError
 
     try:
         workload = workload_mod.load_workload(args.workload, root=args.root)
         metadata = plan_mod.load_json(args.metadata)
         kernels = plan_mod.load_json(args.kernels)
-        generated = baselines.generate(args.name, workload, metadata)
-    except (workload_mod.WorkloadError, baselines.BaselineError,
+        baseline_set = pipeline.baselines_for(workload)
+        generated = baseline_set.generate(args.name, workload, metadata)
+    except (workload_mod.WorkloadError, PlanBuildError, pipeline.PipelineError,
             OSError, json.JSONDecodeError) as exc:
         print(f"baseline error: {exc}", file=sys.stderr)
         return 1
     # T4.4：生成器输出必须过 I3 校验器，不过即生成器 bug，拒绝写出。
-    report = plan_mod.validate_plan(generated, workload, metadata, kernels)
+    report = plan_mod.validate_plan(generated, workload, metadata, kernels,
+                                    rules=baseline_set.rules)
     if not report.ok:
         print(plan_mod.format_report(report))
         return 1
@@ -285,9 +315,16 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_baseline(args)
     if args.command == "run":
         return _cmd_run(args)
-    iteration = SUBCOMMANDS[args.command][1]
-    print(f"akb {args.command}: 未实现（占位，{iteration} 落地）", file=sys.stderr)
-    return NOT_IMPLEMENTED_EXIT
+    from akbench import cli_suite
+
+    nested = {"bench": "bench_command", "suite": "suite_command"}
+    if args.command in nested and getattr(args, nested[args.command], None) is None:
+        parser.parse_args([args.command, "--help"])
+    handler = getattr(cli_suite, f"cmd_{args.command}", None)
+    if handler is None:
+        print(f"akb {args.command}: 未实现", file=sys.stderr)
+        return NOT_IMPLEMENTED_EXIT
+    return handler(args)
 
 
 if __name__ == "__main__":

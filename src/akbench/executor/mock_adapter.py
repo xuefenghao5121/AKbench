@@ -3,7 +3,7 @@
 模型（全部 `synthetic: true`，M0 方法回归床，不是性能预测）：
 
 - 逐 token 逐层：每侧时延 = max(字节/带宽, FLOP/算力)（roofline 下界，线性无重叠）
-- 字节 = Σ af × (权重读 + 激活 IO)；attention 额外读全量 KV cache（随 seq_len 增长）
+- 字节 = Σ af × (权重读 + 激活 IO)；kv_cache 节点额外读全量 KV cache（随 seq_len 增长）
 - CPU↔NPU 交互：同层双端都有算子时激活值往返 2 次，按链路带宽计时
 - 利用率 = 实际搬运字节 / (该侧服务时间 × 峰值带宽)，roofline 保证 ≤ 1，
   权重流量占主导时饱和到 1.0
@@ -65,6 +65,7 @@ class MockAdapter:
                     activation_frequency=node.activation_frequency,
                     bytes_per_activation=node.memory_bytes,
                     flops_per_activation=node.compute_flops,
+                    kv_cache=node.kv_cache,
                 ))
                 order_index += 1
         return RuntimeOps(
@@ -88,7 +89,7 @@ class MockAdapter:
         seq_len = int(case.get("seq_len", 1))
         batch = int(case.get("batch", 1))
 
-        # 每 op 激活 IO（fp16 in+out）；attention 额外全量 KV 读（K+V fp16）
+        # 每 op 激活 IO（fp16 in+out）；kv_cache 节点额外全量 KV 读（K+V fp16）
         io_bytes = 4 * hidden * batch
         kv_bytes = 4 * hidden * seq_len * batch
 
@@ -99,7 +100,7 @@ class MockAdapter:
                                                 "npu_flops": 0.0, "cpu_flops": 0.0})
             side = "npu" if op.device == NPU else "cpu"
             nbytes = op.bytes_per_activation + io_bytes
-            if op.kind == "attention":
+            if op.kv_cache:
                 nbytes += kv_bytes
             slot[f"{side}_bytes"] += op.activation_frequency * nbytes
             slot[f"{side}_flops"] += op.activation_frequency * op.flops_per_activation * batch

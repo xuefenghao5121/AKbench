@@ -1,0 +1,16 @@
+id: akb-agentic
+version: "1.0"
+title: AKbench Agentic 套件（Domain A：纯 CPU 编排与检索）
+domain: A
+benchmarks:
+  - agentic-toolchain
+  - agentic-rag
+reference: reference/akb-agentic.json
+run_rules:
+  min_repeats_measured: 3
+  cv_gate: 0.08
+note: >-
+  已提交的参考值在 ci-x86_4c（4 核 x86 占位机）上用 cpu-native 实测。
+  机器是 placeholder，套件分只能是 estimate，不是正式结果。
+  稳定性门取 8% 而不是默认的 5%：共享虚拟机上百毫秒级进程池墙钟的噪声底约在 5–8%。
+  换成独占的鲲鹏参考机后把 cv_gate 改回 0.05。

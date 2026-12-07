@@ -12,17 +12,17 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from akbench import baselines, scoring
 from akbench import plan as plan_mod
 from akbench import report as report_mod
+from akbench import scoring
 from akbench.executor import CaseMetrics, RuntimeAdapter
 from akbench.executor.host_sim import HostSimAdapter, HostSimParams
 from akbench.executor.mock_adapter import MockAdapter, MockParams
+from akbench.framework.planning import BaselineSet
 from akbench.workload import Workload
 
 #: golden 容差默认值（Q4 未裁决的占位：abs 1e-2；workload 可覆盖）
 DEFAULT_GOLDEN_TOLERANCE = {"abs": 1e-2}
-DECODE_BASELINE = "pd_linear"
 
 
 class PipelineError(RuntimeError):
@@ -120,21 +120,37 @@ def _median(values: list[float]) -> float:
     return xs[mid] if n % 2 else (xs[mid - 1] + xs[mid]) / 2
 
 
+def baselines_for(workload: Workload) -> BaselineSet:
+    """按 workload 目录找到声明它的 graph benchmark，取其基线集合与规则。"""
+    from akbench.framework.registry import registry
+
+    bench = registry().graph_for_workload(workload.root)
+    if bench is None:
+        raise PipelineError(f"没有 graph benchmark 声明 workload {workload.root}；"
+                            "请在 benchmarks/<id>/benchmark.yaml 引用它，或显式传入 baselines")
+    return bench.baselines
+
+
 def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any],
                    kernels: dict[str, Any], *, adapter: RuntimeAdapter | None = None,
                    out_dir: Path = Path("reports"),
                    scoring_params: scoring.ScoringParams | None = None,
-                   baseline_names: tuple[str, ...] = baselines.NAMES,
+                   baselines: BaselineSet | None = None,
+                   baseline_names: tuple[str, ...] | None = None,
                    decision_latency_ms: float | None = None,
                    plan_label: str | None = None, ts: str | None = None,
                    write: bool = True) -> EvaluationResult:
     """跑完一条方案的全链路；基线作分母同管线执行。
 
+    baselines 缺省时从 benchmark 注册表按 workload 解析（基线归插件所有）。
     decision_latency_ms 只认**外部计时**入参（T5.8 预留位，M3 协议接入）；
     方案 scheduler_meta 里的自报值仅作注释，永不进评分（design §5.1 修订 2）。
     """
     adapter = adapter or MockAdapter()
     params = scoring_params or scoring.ScoringParams()
+    baselines = baselines or baselines_for(workload)
+    if baseline_names is None:
+        baseline_names = baselines.names
     if not baseline_names:
         raise PipelineError("baseline_names 为空：SAP 分母至少需要一条基线（design §6.2）")
     ts = ts or report_mod.timestamp()
@@ -142,7 +158,9 @@ def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any]
 
     # 1) validate（失败只产 correctness 报告，整份作废）
     plan = plan_mod.load_json(plan_path)
-    validation = plan_mod.validate_plan(plan, workload, metadata, kernels)
+    validation = plan_mod.validate_plan(
+        plan, workload, metadata, kernels, rules=baselines.rules,
+        extension_key=baselines.extension_key, extension_schema=baselines.extension_schema)
     validation_payload = {
         "ok": validation.ok,
         "syntax_errors": validation.syntax_errors,
@@ -187,13 +205,14 @@ def run_evaluation(plan_path: Path, workload: Workload, metadata: dict[str, Any]
     decode_comparison = None
     for name in baseline_names:
         baseline_plan = baselines.generate(name, workload, metadata)
-        check = plan_mod.validate_plan(baseline_plan, workload, metadata, kernels)
+        check = plan_mod.validate_plan(baseline_plan, workload, metadata, kernels,
+                                       rules=baselines.rules)
         if not check.ok:
             raise PipelineError(
                 f"基线 {name} 未过校验（生成器 bug）：{check.semantic_errors[:2]}")
         baseline_cases = _execute_plan(adapter, baseline_plan, workload, fingerprint)
         baseline_metrics[name] = _tok_per_case(baseline_cases)
-        if (name == DECODE_BASELINE and isinstance(adapter, HostSimAdapter)
+        if (name == baselines.reference and isinstance(adapter, HostSimAdapter)
                 and not adapter.params.overlap_enabled):
             baseline_ms = {m.case_id: m.tpot_ms for m in baseline_cases}
             decode_comparison = {
