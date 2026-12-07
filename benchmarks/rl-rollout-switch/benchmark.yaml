@@ -1,0 +1,66 @@
+schema_version: "1.0"
+id: rl-rollout-switch
+version: "1.0.0"
+title: RL 迭代：rollout 推理与训练引擎切换（训练态卸载到鲲鹏、权重重排）
+domain: B
+phase: rl
+kind: analytic
+model:
+  name: policy-8b
+  provenance: constructed
+  note: 8B dense 策略模型构造值（32 层，GQA 8 KV 头，bf16），训练态 = bf16 权重 + 梯度。
+primary_metric:
+  name: iteration_ms
+  unit: ms
+  better: lower
+backends:
+  simulated: [host-sim]
+  measured: [torch-npu, external-cmd]
+variables:
+  params: 8.0e9
+  num_layers: 32
+  infer_weight_bytes: "2 * params"
+  train_working_bytes: "4 * params"
+  kv_per_token: "num_layers * 2 * 8 * 128 * 2"
+  kv_per_seq: "kv_per_token * (prompt_len + gen_len)"
+  kv_free: "hbm_budget_bytes * 0.9 - infer_weight_bytes - keep_fraction * train_working_bytes"
+  concurrent: "min(num_prompts, floor(kv_free / kv_per_seq))"
+  waves: "ceil(num_prompts / max(concurrent, 1))"
+  train_tokens: "num_prompts * (prompt_len + gen_len)"
+  moved_bytes: "train_working_bytes * (1 - keep_fraction)"
+knobs:
+  keep_fraction: {default: 0, min: 0, max: 1}
+  reshard_on_cpu: {default: 1, min: 0, max: 1, integer: true}
+constraints:
+  - expr: "concurrent >= 1"
+    message: 保留的训练态挤占了全部 KV 空间，rollout 无法并发任何序列
+phases:
+  - {name: switch_out, device: link, bytes: moved_bytes, transfers: "2 * num_layers"}
+  - {name: reshard_cpu, device: cpu, parallel: reshard,
+     bytes: "reshard_on_cpu * 2 * infer_weight_bytes"}
+  - {name: reshard_npu, device: npu, parallel: reshard,
+     bytes: "(1 - reshard_on_cpu) * 6 * infer_weight_bytes"}
+  - {name: reshard_xfer, device: link, bytes: "reshard_on_cpu * infer_weight_bytes",
+     transfers: "reshard_on_cpu * num_layers"}
+  - {name: rollout, device: npu,
+     bytes: "waves * gen_len * (infer_weight_bytes + kv_per_token * (prompt_len + gen_len / 2) * concurrent)",
+     flops: "2 * params * num_prompts * gen_len"}
+  - {name: switch_in, device: link, bytes: moved_bytes, transfers: "2 * num_layers"}
+  - {name: train, device: npu, flops: "6 * params * train_tokens", bytes: "3 * train_working_bytes"}
+  - {name: cpu_optimizer, device: cpu, bytes: "params * 28", flops: "16 * params"}
+cases:
+  - {id: p256_g1k, num_prompts: 256, prompt_len: 1024, gen_len: 1024}
+  - {id: p1k_g2k, num_prompts: 1024, prompt_len: 512, gen_len: 2048}
+  - {id: p64_g8k, num_prompts: 64, prompt_len: 4096, gen_len: 8192}
+presets:
+  keep0: {keep_fraction: 0.0}
+  keep50: {keep_fraction: 0.5}
+  keep100: {keep_fraction: 1.0}
+calibration:
+  dimension: iteration_ms
+  fit: [keep0, keep50, keep100]
+  holdout: [./calibration/keep25_npu.yaml, ./calibration/keep75.yaml]
+correctness: knob 在范围内、并发约束成立；measured 后端要求测量命令回报奖励/损失与参考一致。
+measurement: >-
+  verl / OpenRLHF 类框架（vLLM-ascend rollout + torch_npu 训练，同卡切换）：按 knob 设置训练态保留比例
+  与权重重排位置，预热 1 轮后逐 case 采样 ≥3 个完整 RL 迭代耗时。

@@ -1,0 +1,73 @@
+schema_version: "1.0"
+id: prefill-mixed
+version: "1.0.0"
+title: 预填充 + 解码端到端请求时延（分块预填充与解码互扰、CPU 侧分词与采样）
+domain: B
+phase: mixed
+kind: analytic
+model:
+  name: dense-32b
+  provenance: constructed
+  note: 32B 级 dense 构造值（64 层，hidden 5120，词表 152064，w4 权重约 18 GB）。
+primary_metric:
+  name: request_latency_ms
+  unit: ms
+  better: lower
+backends:
+  simulated: [host-sim]
+  measured: [vllm-ascend, external-cmd]
+variables:
+  num_layers: 64
+  hidden: 5120
+  vocab: 152064
+  params: 32.0e9
+  weight_bytes: 18.0e9
+  kv_per_token: "num_layers * 2 * 8 * 128 * 2"
+  act_factor: 64
+  tokenize_flops_per_token: 2.0e5
+  sample_flops_per_logit: 50
+  chunk_half_tokens: 512
+  bg_prefill_share: 0.02
+  chunks: "ceil(prompt_len * batch / chunk_tokens)"
+  kv_avg_bytes: "kv_per_token * (prompt_len + output_len / 2) * batch"
+  kv_peak_bytes: "kv_per_token * (prompt_len + output_len) * batch"
+knobs:
+  chunk_tokens: {default: 2048, min: 256, max: 32768, integer: true}
+  cpu_sampling: {default: 0, min: 0, max: 1, integer: true}
+constraints:
+  - expr: "weight_bytes + kv_peak_bytes + chunk_tokens * hidden * 2 * act_factor <= hbm_budget_bytes"
+    message: 权重 + KV + 预填充分块激活超出 HBM 预算
+phases:
+  - {name: tokenize, device: cpu, flops: "prompt_len * batch * tokenize_flops_per_token"}
+  - {name: prefill, device: npu,
+     flops: "2 * params * prompt_len * batch * (1 + chunk_half_tokens / chunk_tokens)",
+     bytes: "weight_bytes * chunks", transfers: chunks}
+  - {name: decode_stall, device: npu,
+     flops: "bg_prefill_share * output_len * 2 * params * chunk_tokens"}
+  - {name: decode, device: npu, parallel: decode,
+     bytes: "(weight_bytes + kv_avg_bytes) * output_len", flops: "2 * params * batch * output_len"}
+  - {name: cpu_sample, device: cpu, parallel: decode,
+     bytes: "cpu_sampling * vocab * 4 * batch * output_len",
+     flops: "cpu_sampling * vocab * batch * output_len * sample_flops_per_logit"}
+  - {name: logits_xfer, device: link, parallel: decode,
+     bytes: "cpu_sampling * vocab * 2 * batch * output_len",
+     transfers: "cpu_sampling * output_len"}
+  - {name: npu_sample, device: npu,
+     bytes: "(1 - cpu_sampling) * vocab * 4 * batch * output_len * 8",
+     transfers: "(1 - cpu_sampling) * output_len * 20"}
+cases:
+  - {id: chat, prompt_len: 2048, output_len: 256, batch: 8}
+  - {id: rag, prompt_len: 16384, output_len: 256, batch: 4}
+  - {id: batch_gen, prompt_len: 512, output_len: 1024, batch: 32}
+presets:
+  c512: {chunk_tokens: 512}
+  c4096: {chunk_tokens: 4096}
+  c16k_cpu: {chunk_tokens: 16384, cpu_sampling: 1}
+calibration:
+  dimension: request_latency_ms
+  fit: [c512, c4096, c16k_cpu]
+  holdout: [./calibration/c1024_cpu.yaml, ./calibration/c8192.yaml]
+correctness: knob 在范围内、HBM 约束成立；measured 后端要求测量命令回报输出校验通过。
+measurement: >-
+  vLLM-ascend 服务端：按 case 的 prompt/output 长度与并发发请求，chunked prefill 分块大小与采样位置
+  按 knob 设置，预热 1 次后逐 case 采样 ≥3 次端到端请求时延（含分词与 detokenize）。

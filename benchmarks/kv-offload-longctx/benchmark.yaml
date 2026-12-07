@@ -1,0 +1,68 @@
+schema_version: "1.0"
+id: kv-offload-longctx
+version: "1.0.0"
+title: 长上下文 decode：KV cache 分到鲲鹏 DDR，CPU 侧注意力与 NPU 并行
+domain: B
+phase: decode
+kind: analytic
+model:
+  name: dense-32b-gqa-longctx
+  provenance: constructed
+  note: >-
+    32B 级 GQA dense 构造值（64 层，40 个 Q 头 / 8 个 KV 头，head_dim 128，w4 权重约 18 GB，
+    KV bf16）。真实模型确认后替换参数并升版本。
+primary_metric:
+  name: tpot_ms
+  unit: ms
+  better: lower
+backends:
+  simulated: [host-sim]
+  measured: [vllm-ascend, external-cmd]
+variables:
+  num_layers: 64
+  q_heads: 40
+  kv_heads: 8
+  head_dim: 128
+  kv_dtype_bytes: 2
+  params: 32.0e9
+  weight_bytes: 18.0e9
+  hbm_headroom: 0.9
+  kv_per_token: "num_layers * 2 * kv_heads * head_dim * kv_dtype_bytes"
+  kv_bytes: "kv_per_token * seq_len * batch"
+  attn_flops: "4 * num_layers * q_heads * head_dim * seq_len * batch"
+  free_hbm: "hbm_budget_bytes * hbm_headroom - weight_bytes"
+  offloaded: "step(kv_cpu_fraction)"
+knobs:
+  kv_cpu_fraction:
+    default: "max(0, 1 - free_hbm / kv_bytes)"
+    min: 0
+    max: 1
+constraints:
+  - expr: "weight_bytes + kv_bytes * (1 - kv_cpu_fraction) <= hbm_budget_bytes"
+    message: 权重 + NPU 侧 KV 超出 HBM 预算
+phases:
+  - {name: dense, device: npu, bytes: weight_bytes, flops: "2 * params * batch"}
+  - {name: npu_attn, device: npu, parallel: attn,
+     bytes: "kv_bytes * (1 - kv_cpu_fraction)", flops: "attn_flops * (1 - kv_cpu_fraction)"}
+  - {name: cpu_attn, device: cpu, parallel: attn,
+     bytes: "kv_bytes * kv_cpu_fraction", flops: "attn_flops * kv_cpu_fraction"}
+  - {name: merge, device: link,
+     bytes: "offloaded * num_layers * batch * q_heads * head_dim * 2 * 4",
+     transfers: "offloaded * 2 * num_layers"}
+cases:
+  - {id: ctx32k_b4, seq_len: 32768, batch: 4}
+  - {id: ctx128k_b2, seq_len: 131072, batch: 2}
+  - {id: ctx256k_b1, seq_len: 262144, batch: 1}
+  - {id: ctx256k_b2, seq_len: 262144, batch: 2}
+presets:
+  kv55: {kv_cpu_fraction: 0.55}
+  kv70: {kv_cpu_fraction: 0.7}
+  kv90: {kv_cpu_fraction: 0.9}
+calibration:
+  dimension: tpot_ms
+  fit: [kv55, kv70, kv90]
+  holdout: [./calibration/kv60.yaml, ./calibration/kv80.yaml]
+correctness: knob 在范围内、HBM 约束成立；measured 后端要求测量命令回报输出校验通过。
+measurement: >-
+  vLLM-ascend 长上下文 decode，KV 按 kv_cpu_fraction 分层放到 CPU（CPU 侧注意力 + 合并），
+  预热 1 次后逐 case 采样 ≥3 个完整解码步的 TPOT。

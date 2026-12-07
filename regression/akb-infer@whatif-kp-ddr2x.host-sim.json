@@ -1,11 +1,11 @@
 {
  "format": "akb-result/1.0",
- "created_utc": "2026-12-05T13:26:34Z",
+ "created_utc": "2026-12-07T08:52:49Z",
  "suite": {
   "id": "akb-infer",
-  "version": "1.0",
+  "version": "1.1",
   "title": "AKbench 推理套件（Domain B：鲲鹏 + 昇腾协同推理）",
-  "definition_sha256": "5e4c0d6b51b38f9a7ee6c57988c3fc0bde1f7f36d3b75f6f478b41cf2f846999"
+  "definition_sha256": "fc75590f6aa6ba1ece3926f54a76947c42bfab5d73a8ae2c575f2df97bc9abb9"
  },
  "machine": {
   "id": "whatif-kp-ddr2x",
@@ -36,14 +36,14 @@
  },
  "reference": {
   "path": "reference/akb-infer.json",
-  "sha256": "12a1dbc32f84dc264b52a9debdcc7915e3d2af3dcef2e2018d864cc02c942399",
+  "sha256": "58ab24ff966693037e614011eb3a3f281ad47e5852852250c39b99900f403cbe",
   "machine": "ref-910b_kp920",
   "provenance": "simulated",
   "placeholder": true
  },
  "akbench": {
   "version": "0.1.0",
-  "git_commit": "258ef2655d735b1451b7385d8f723870aef244a7"
+  "git_commit": "51a848de0e72b25ec38b61924955a0c94bbeb72b"
  },
  "fingerprint": null,
  "rules": {
@@ -350,10 +350,448 @@
     "ratio": 1.000000003065746,
     "config_file": null
    }
+  },
+  {
+   "id": "kv-offload-longctx",
+   "version": "1.0.0",
+   "kind": "analytic",
+   "domain": "B",
+   "phase": "decode",
+   "definition_sha256": "503a1ae314521a32d5a82664f3cddf864716603958b96ed493c8a1557e2a7bc8",
+   "model": {
+    "name": "dense-32b-gqa-longctx",
+    "provenance": "constructed",
+    "note": "32B 级 GQA dense 构造值（64 层，40 个 Q 头 / 8 个 KV 头，head_dim 128，w4 权重约 18 GB， KV bf16）。真实模型确认后替换参数并升版本。"
+   },
+   "peak": null,
+   "base": {
+    "run": {
+     "benchmark": "kv-offload-longctx",
+     "version": "1.0.0",
+     "config": "base",
+     "backend": "host-sim",
+     "tier": "simulated",
+     "metric": {
+      "name": "tpot_ms",
+      "unit": "ms",
+      "better": "lower"
+     },
+     "correctness": {
+      "ok": true,
+      "basis": "knob 在范围内且全部约束成立",
+      "errors": []
+     },
+     "cases": [
+      {
+       "case_id": "ctx32k_b4",
+       "samples": [
+        130.899346
+       ],
+       "median": 130.899346,
+       "cv": 0.0,
+       "details": {
+        "knobs": {
+         "kv_cpu_fraction": 0.0
+        },
+        "phase_ms": {
+         "dense": 45.0,
+         "npu_attn": 85.8993,
+         "cpu_attn": 0.0,
+         "merge": 0.0
+        },
+        "group_ms": {
+         "dense": 45.0,
+         "attn": 85.8993,
+         "merge": 0.0
+        },
+        "total_ms": 130.8993
+       }
+      },
+      {
+       "case_id": "ctx128k_b2",
+       "samples": [
+        194.717368
+       ],
+       "median": 194.717368,
+       "cv": 0.0,
+       "details": {
+        "knobs": {
+         "kv_cpu_fraction": 0.136934
+        },
+        "phase_ms": {
+         "dense": 45.0,
+         "npu_attn": 148.2735,
+         "cpu_attn": 23.5252,
+         "merge": 1.4438
+        },
+        "group_ms": {
+         "dense": 45.0,
+         "attn": 148.2735,
+         "merge": 1.4438
+        },
+        "total_ms": 194.7174
+       }
+      },
+      {
+       "case_id": "ctx256k_b1",
+       "samples": [
+        194.635448
+       ],
+       "median": 194.635448,
+       "cv": 0.0,
+       "details": {
+        "knobs": {
+         "kv_cpu_fraction": 0.136934
+        },
+        "phase_ms": {
+         "dense": 45.0,
+         "npu_attn": 148.2735,
+         "cpu_attn": 23.5252,
+         "merge": 1.3619
+        },
+        "group_ms": {
+         "dense": 45.0,
+         "attn": 148.2735,
+         "merge": 1.3619
+        },
+        "total_ms": 194.6354
+       }
+      },
+      {
+       "case_id": "ctx256k_b2",
+       "samples": [
+        241.767695
+       ],
+       "median": 241.767695,
+       "cv": 0.0,
+       "details": {
+        "knobs": {
+         "kv_cpu_fraction": 0.568467
+        },
+        "phase_ms": {
+         "dense": 45.0,
+         "npu_attn": 148.2735,
+         "cpu_attn": 195.3239,
+         "merge": 1.4438
+        },
+        "group_ms": {
+         "dense": 45.0,
+         "attn": 195.3239,
+         "merge": 1.4438
+        },
+        "total_ms": 241.7677
+       }
+      }
+     ],
+     "notes": [
+      "provenance=constructed：模型规模与阶段系数是构造值，不是上靶实测",
+      "analytic 阶段模型：确定性，每 case 1 个样本"
+     ],
+     "analysis": {
+      "phases": [
+       {
+        "knobs": {
+         "kv_cpu_fraction": 0.0
+        },
+        "phase_ms": {
+         "dense": 45.0,
+         "npu_attn": 85.8993,
+         "cpu_attn": 0.0,
+         "merge": 0.0
+        },
+        "group_ms": {
+         "dense": 45.0,
+         "attn": 85.8993,
+         "merge": 0.0
+        },
+        "total_ms": 130.8993,
+        "case_id": "ctx32k_b4"
+       },
+       {
+        "knobs": {
+         "kv_cpu_fraction": 0.136934
+        },
+        "phase_ms": {
+         "dense": 45.0,
+         "npu_attn": 148.2735,
+         "cpu_attn": 23.5252,
+         "merge": 1.4438
+        },
+        "group_ms": {
+         "dense": 45.0,
+         "attn": 148.2735,
+         "merge": 1.4438
+        },
+        "total_ms": 194.7174,
+        "case_id": "ctx128k_b2"
+       },
+       {
+        "knobs": {
+         "kv_cpu_fraction": 0.136934
+        },
+        "phase_ms": {
+         "dense": 45.0,
+         "npu_attn": 148.2735,
+         "cpu_attn": 23.5252,
+         "merge": 1.3619
+        },
+        "group_ms": {
+         "dense": 45.0,
+         "attn": 148.2735,
+         "merge": 1.3619
+        },
+        "total_ms": 194.6354,
+        "case_id": "ctx256k_b1"
+       },
+       {
+        "knobs": {
+         "kv_cpu_fraction": 0.568467
+        },
+        "phase_ms": {
+         "dense": 45.0,
+         "npu_attn": 148.2735,
+         "cpu_attn": 195.3239,
+         "merge": 1.4438
+        },
+        "group_ms": {
+         "dense": 45.0,
+         "attn": 195.3239,
+         "merge": 1.4438
+        },
+        "total_ms": 241.7677,
+        "case_id": "ctx256k_b2"
+       }
+      ]
+     }
+    },
+    "case_ratios": {
+     "ctx32k_b4": 1.0000000006111567,
+     "ctx128k_b2": 0.9999999983565925,
+     "ctx256k_b1": 0.9999999983559007,
+     "ctx256k_b2": 1.8078989020810097
+    },
+    "ratio": 1.1595608260335317,
+    "config_file": null
+   }
+  },
+  {
+   "id": "prefill-mixed",
+   "version": "1.0.0",
+   "kind": "analytic",
+   "domain": "B",
+   "phase": "mixed",
+   "definition_sha256": "2c079aa7e03bfd3fa5d9b91e9e7f0b9527b07a7851200eda19b4951f67174ebb",
+   "model": {
+    "name": "dense-32b",
+    "provenance": "constructed",
+    "note": "32B 级 dense 构造值（64 层，hidden 5120，词表 152064，w4 权重约 18 GB）。"
+   },
+   "peak": null,
+   "base": {
+    "run": {
+     "benchmark": "prefill-mixed",
+     "version": "1.0.0",
+     "config": "base",
+     "backend": "host-sim",
+     "tier": "simulated",
+     "metric": {
+      "name": "request_latency_ms",
+      "unit": "ms",
+      "better": "lower"
+     },
+     "correctness": {
+      "ok": true,
+      "basis": "knob 在范围内且全部约束成立",
+      "errors": []
+     },
+     "cases": [
+      {
+       "case_id": "chat",
+       "samples": [
+        34335.677527
+       ],
+       "median": 34335.677527,
+       "cv": 0.0,
+       "details": {
+        "knobs": {
+         "chunk_tokens": 2048.0,
+         "cpu_sampling": 0.0
+        },
+        "phase_ms": {
+         "tokenize": 0.8192,
+         "prefill": 13107.28,
+         "decode_stall": 6710.8864,
+         "decode": 14440.5778,
+         "cpu_sample": 0.0,
+         "logits_xfer": 0.0,
+         "npu_sample": 76.1142
+        },
+        "group_ms": {
+         "tokenize": 0.8192,
+         "prefill": 13107.28,
+         "decode_stall": 6710.8864,
+         "decode": 14440.5778,
+         "npu_sample": 76.1142
+        },
+        "total_ms": 34335.6775
+       }
+      },
+      {
+       "case_id": "rag",
+       "samples": [
+        81807.955907
+       ],
+       "median": 81807.955907,
+       "cv": 0.0,
+       "details": {
+        "knobs": {
+         "chunk_tokens": 2048.0,
+         "cpu_sampling": 0.0
+        },
+        "phase_ms": {
+         "tokenize": 3.2768,
+         "prefill": 52429.12,
+         "decode_stall": 6710.8864,
+         "decode": 22601.0156,
+         "cpu_sample": 0.0,
+         "logits_xfer": 0.0,
+         "npu_sample": 63.6571
+        },
+        "group_ms": {
+         "tokenize": 3.2768,
+         "prefill": 52429.12,
+         "decode_stall": 6710.8864,
+         "decode": 22601.0156,
+         "npu_sample": 63.6571
+        },
+        "total_ms": 81807.9559
+       }
+      },
+      {
+       "case_id": "batch_gen",
+       "samples": [
+        108625.304008
+       ],
+       "median": 108625.304008,
+       "cv": 0.0,
+       "details": {
+        "knobs": {
+         "chunk_tokens": 2048.0,
+         "cpu_sampling": 0.0
+        },
+        "phase_ms": {
+         "tokenize": 0.8192,
+         "prefill": 13107.28,
+         "decode_stall": 26843.5456,
+         "decode": 68070.2326,
+         "cpu_sample": 0.0,
+         "logits_xfer": 0.0,
+         "npu_sample": 603.4267
+        },
+        "group_ms": {
+         "tokenize": 0.8192,
+         "prefill": 13107.28,
+         "decode_stall": 26843.5456,
+         "decode": 68070.2326,
+         "npu_sample": 603.4267
+        },
+        "total_ms": 108625.304
+       }
+      }
+     ],
+     "notes": [
+      "provenance=constructed：模型规模与阶段系数是构造值，不是上靶实测",
+      "analytic 阶段模型：确定性，每 case 1 个样本"
+     ],
+     "analysis": {
+      "phases": [
+       {
+        "knobs": {
+         "chunk_tokens": 2048.0,
+         "cpu_sampling": 0.0
+        },
+        "phase_ms": {
+         "tokenize": 0.8192,
+         "prefill": 13107.28,
+         "decode_stall": 6710.8864,
+         "decode": 14440.5778,
+         "cpu_sample": 0.0,
+         "logits_xfer": 0.0,
+         "npu_sample": 76.1142
+        },
+        "group_ms": {
+         "tokenize": 0.8192,
+         "prefill": 13107.28,
+         "decode_stall": 6710.8864,
+         "decode": 14440.5778,
+         "npu_sample": 76.1142
+        },
+        "total_ms": 34335.6775,
+        "case_id": "chat"
+       },
+       {
+        "knobs": {
+         "chunk_tokens": 2048.0,
+         "cpu_sampling": 0.0
+        },
+        "phase_ms": {
+         "tokenize": 3.2768,
+         "prefill": 52429.12,
+         "decode_stall": 6710.8864,
+         "decode": 22601.0156,
+         "cpu_sample": 0.0,
+         "logits_xfer": 0.0,
+         "npu_sample": 63.6571
+        },
+        "group_ms": {
+         "tokenize": 3.2768,
+         "prefill": 52429.12,
+         "decode_stall": 6710.8864,
+         "decode": 22601.0156,
+         "npu_sample": 63.6571
+        },
+        "total_ms": 81807.9559,
+        "case_id": "rag"
+       },
+       {
+        "knobs": {
+         "chunk_tokens": 2048.0,
+         "cpu_sampling": 0.0
+        },
+        "phase_ms": {
+         "tokenize": 0.8192,
+         "prefill": 13107.28,
+         "decode_stall": 26843.5456,
+         "decode": 68070.2326,
+         "cpu_sample": 0.0,
+         "logits_xfer": 0.0,
+         "npu_sample": 603.4267
+        },
+        "group_ms": {
+         "tokenize": 0.8192,
+         "prefill": 13107.28,
+         "decode_stall": 26843.5456,
+         "decode": 68070.2326,
+         "npu_sample": 603.4267
+        },
+        "total_ms": 108625.304,
+        "case_id": "batch_gen"
+       }
+      ]
+     }
+    },
+    "case_ratios": {
+     "chat": 0.9999999999988352,
+     "rag": 1.0000000000053784,
+     "batch_gen": 1.000000000002946
+    },
+    "ratio": 1.0000000000023865,
+    "config_file": null
+   }
   }
  ],
  "scores": {
-  "base": 1.0582808964735886,
+  "base": 1.0675146948590206,
   "peak": null
  },
  "tier": "simulated",
@@ -363,6 +801,8 @@
  "reasons": [
   "结果来源等级 simulated（只有 measured 可进入正式结果）",
   "deepseek-v4.1-flash-decode: 来源 simulated，不是 measured",
+  "kv-offload-longctx: 来源 simulated，不是 measured",
+  "prefill-mixed: 来源 simulated，不是 measured",
   "qwen4-dense-decode: 来源 simulated，不是 measured",
   "参考值来源 simulated，不是 measured",
   "参考机是占位（placeholder），不是选定的正式参考机",
@@ -370,6 +810,8 @@
  ],
  "configs": {
   "deepseek-v4.1-flash-decode.base": "f8766b5ca4a9d8e10f45a0f0575641ecd988ee3339b333ae08a3f47cfc73e621",
+  "kv-offload-longctx.base": "f6993be6aa9318afa65833d365ac34e783ef0155fcedb64aba26c0a3a923381a",
+  "prefill-mixed.base": "f6993be6aa9318afa65833d365ac34e783ef0155fcedb64aba26c0a3a923381a",
   "qwen4-dense-decode.base": "3189da7e4494d9d8274ed453a7db682bf0a3ca89906d3d57cd4fd7b483f11c2b"
  }
 }

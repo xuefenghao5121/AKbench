@@ -1,14 +1,14 @@
 {
  "format": "akb-reference/1.0",
  "suite": "akb-infer",
- "suite_version": "1.0",
+ "suite_version": "1.1",
  "machine": "ref-910b_kp920",
  "placeholder": true,
  "provenance": "simulated",
  "backend": "host-sim",
- "created_utc": "2026-12-05T13:26:31Z",
+ "created_utc": "2026-12-07T08:49:53Z",
  "akbench_version": "0.1.0",
- "git_commit": "258ef2655d735b1451b7385d8f723870aef244a7",
+ "git_commit": "51a848de0e72b25ec38b61924955a0c94bbeb72b",
  "note": "参考值由仿真生成，只用于开发期比值演示，不是正式参考机实测",
  "benchmarks": {
   "deepseek-v4.1-flash-decode": {
@@ -47,6 +47,42 @@
     "case_0002": 0.0,
     "case_0003": 0.0,
     "case_0004": 0.0
+   }
+  },
+  "kv-offload-longctx": {
+   "version": "1.0.0",
+   "definition_sha256": "503a1ae314521a32d5a82664f3cddf864716603958b96ed493c8a1557e2a7bc8",
+   "metric": "tpot_ms",
+   "unit": "ms",
+   "tier": "simulated",
+   "cases": {
+    "ctx32k_b4": 130.899346,
+    "ctx128k_b2": 194.717368,
+    "ctx256k_b1": 194.635448,
+    "ctx256k_b2": 437.091551
+   },
+   "cv": {
+    "ctx32k_b4": 0.0,
+    "ctx128k_b2": 0.0,
+    "ctx256k_b1": 0.0,
+    "ctx256k_b2": 0.0
+   }
+  },
+  "prefill-mixed": {
+   "version": "1.0.0",
+   "definition_sha256": "2c079aa7e03bfd3fa5d9b91e9e7f0b9527b07a7851200eda19b4951f67174ebb",
+   "metric": "request_latency_ms",
+   "unit": "ms",
+   "tier": "simulated",
+   "cases": {
+    "chat": 34335.677527,
+    "rag": 81807.955907,
+    "batch_gen": 108625.304008
+   },
+   "cv": {
+    "chat": 0.0,
+    "rag": 0.0,
+    "batch_gen": 0.0
    }
   }
  }

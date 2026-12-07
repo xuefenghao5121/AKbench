@@ -141,6 +141,8 @@ class BenchmarkPlugin:
             raise BenchmarkError(
                 f"{self.spec.id} 不支持后端 {backend.name}；声明的后端："
                 f"{', '.join(self.spec.supported_backends())}")
+        if not self.spec.raw.get("plugin") and self.spec.kind not in backend.kinds:
+            raise BenchmarkError(f"后端 {backend.name} 不能运行 {self.spec.kind} 类 benchmark")
         ok, reason = backend.available()
         if not ok:
             raise BenchmarkError(f"后端 {backend.name} 不可用：{reason}")

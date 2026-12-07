@@ -1,10 +1,12 @@
 id: akb-infer
-version: "1.0"
+version: "1.1"
 title: AKbench 推理套件（Domain B：鲲鹏 + 昇腾协同推理）
 domain: B
 benchmarks:
   - deepseek-v4.1-flash-decode
   - qwen4-dense-decode
+  - kv-offload-longctx
+  - prefill-mixed
 reference: reference/akb-infer.json
 run_rules:
   min_repeats_measured: 3

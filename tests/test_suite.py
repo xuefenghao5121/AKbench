@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import math
 import shutil
 
 import pytest
@@ -90,14 +89,16 @@ def test_reference_machine_scores_one(infer, ref_machine) -> None:
     assert any("simulated" in r for r in result["reasons"])
 
 
-def test_whatif_ddr_moves_moe_but_not_dense(infer) -> None:
+def test_whatif_ddr_attribution(infer) -> None:
+    """DDR 带宽翻倍：专家 offload 与长上下文 KV 卸载变快；纯 NPU 的 dense 和默认预填充不动。"""
     machine = load_machine("whatif-kp-ddr2x")
     result = suite_mod.run_suite(infer, create_backend("host-sim", machine), machine)
     ratios = {e["id"]: e["base"]["ratio"] for e in result["benchmarks"]}
     assert ratios["deepseek-v4.1-flash-decode"] > 1.05
+    assert ratios["kv-offload-longctx"] > 1.05
     assert ratios["qwen4-dense-decode"] == pytest.approx(1.0, abs=1e-6)
-    assert result["scores"]["base"] == pytest.approx(math.sqrt(
-        ratios["deepseek-v4.1-flash-decode"] * ratios["qwen4-dense-decode"]))
+    assert ratios["prefill-mixed"] == pytest.approx(1.0, abs=1e-6)
+    assert result["scores"]["base"] == pytest.approx(scorecard.geomean(ratios.values()), rel=1e-9)
 
 
 def test_peak_config_scored_and_invalid_peak_rejected(infer, ref_machine, tmp_path) -> None:
@@ -143,3 +144,24 @@ def test_cli_bench_list_and_run(capsys) -> None:
 def test_unsupported_backend_is_reported(capsys) -> None:
     assert cli.main(["bench", "run", "qwen4-dense-decode", "--backend", "cpu-native"]) == 1
     assert "不支持后端 cpu-native" in capsys.readouterr().err
+
+
+def test_three_suites_score_independently(ref_machine) -> None:
+    infer, train = load_suite("akb-infer"), load_suite("akb-train")
+    assert set(infer.benchmarks).isdisjoint(train.benchmarks)
+    backend = create_backend("host-sim", ref_machine)
+    for suite in (infer, train):
+        result = suite_mod.run_suite(suite, backend, ref_machine, fingerprint={"x": 1})
+        assert result["valid"] and result["scores"]["base"] == pytest.approx(1.0, abs=1e-6)
+        assert {e["id"] for e in result["benchmarks"]} == set(suite.benchmarks)
+
+
+def test_whatif_ddr_moves_train_step_not_rollout() -> None:
+    """训练步的优化器在 CPU 上吃 DDR；RL 迭代的时间几乎全在 NPU rollout 上。"""
+    suite = load_suite("akb-train")
+    machine = load_machine("whatif-kp-ddr2x")
+    result = suite_mod.run_suite(suite, create_backend("host-sim", machine), machine)
+    ratios = {e["id"]: e["base"]["ratio"] for e in result["benchmarks"]}
+    assert ratios["train-step-moe"] > 1.1
+    assert ratios["rl-rollout-switch"] == pytest.approx(1.0, abs=2e-3)
+    assert result["scores"]["base"] == pytest.approx(scorecard.geomean(ratios.values()), rel=1e-9)

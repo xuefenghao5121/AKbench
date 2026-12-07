@@ -1,0 +1,49 @@
+{
+ "format": "akb-reference/1.0",
+ "suite": "akb-train",
+ "suite_version": "1.0",
+ "machine": "ref-910b_kp920",
+ "placeholder": true,
+ "provenance": "simulated",
+ "backend": "host-sim",
+ "created_utc": "2026-12-07T08:49:53Z",
+ "akbench_version": "0.1.0",
+ "git_commit": "51a848de0e72b25ec38b61924955a0c94bbeb72b",
+ "note": "参考值由仿真生成，只用于开发期比值演示，不是正式参考机实测",
+ "benchmarks": {
+  "train-step-moe": {
+   "version": "1.0.0",
+   "definition_sha256": "28f75261e7c2592bab841a11d0e913a321e31cd61d3de1a6850758e51cb695d5",
+   "metric": "step_time_ms",
+   "unit": "ms",
+   "tier": "simulated",
+   "cases": {
+    "tok4k": 1256.44439,
+    "tok16k": 2449.426825,
+    "tok64k": 7308.643353
+   },
+   "cv": {
+    "tok4k": 0.0,
+    "tok16k": 0.0,
+    "tok64k": 0.0
+   }
+  },
+  "rl-rollout-switch": {
+   "version": "1.0.0",
+   "definition_sha256": "c95925abd7c4f1e58c5d4d279f1932f2c34cb15b6bb4a4d04d5425f86effe90d",
+   "metric": "iteration_ms",
+   "unit": "ms",
+   "tier": "simulated",
+   "cases": {
+    "p256_g1k": 572380.450437,
+    "p1k_g2k": 2879217.828936,
+    "p64_g8k": 2707886.63422
+   },
+   "cv": {
+    "p256_g1k": 0.0,
+    "p1k_g2k": 0.0,
+    "p64_g8k": 0.0
+   }
+  }
+ }
+}

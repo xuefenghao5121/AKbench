@@ -1,0 +1,11 @@
+id: akb-train
+version: "1.0"
+title: AKbench 训练套件（Domain B：训练步与 RL 引擎切换）
+domain: B
+benchmarks:
+  - train-step-moe
+  - rl-rollout-switch
+reference: reference/akb-train.json
+run_rules:
+  min_repeats_measured: 3
+  cv_gate: 0.05
